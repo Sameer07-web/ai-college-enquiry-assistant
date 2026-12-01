@@ -1,6 +1,9 @@
 # Proposed Database Design
 
-## MySQL tables
+## Current Phase 2 table (implemented via Flyway `V1`)
+- `enquiries`: prospective student enquiry submissions (`id`, `enquiry_id`, `college_id`, `student_name`, `student_email`, `category`, `question`, `status`, `received_at`, `created_at`, `updated_at`), indexed by `college_id`, `(college_id, received_at DESC)`, and `student_email`. Foreign-key association to `colleges` will be added when the `colleges` table is introduced.
+
+## Planned MySQL tables (future phases)
 - `colleges`: tenant records.
 - `users`: user identities and password hashes or external identity references.
 - `college_memberships`: user-to-college membership and role.

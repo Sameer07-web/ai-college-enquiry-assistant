@@ -5,11 +5,24 @@ server:
 spring:
   application:
     name: college-enquiry-assistant
+  datasource:
+    url: ${DB_URL:jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?serverTimezone=UTC}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: false
+    locations: classpath:db/migration
 
 app:
   name: "AI College Enquiry Assistant"
   version: "1.0.0"
-  description: "AI College Enquiry Assistant - Phase 1 Foundation"
+  description: "AI College Enquiry Assistant - Phase 2 Persistence"
   api-prefix: "/api/v1"
 
 management:
@@ -25,3 +38,4 @@ logging:
   level:
     root: INFO
     com.college.enquiry: INFO
+    org.flywaydb: INFO

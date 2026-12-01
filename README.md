@@ -2,7 +2,7 @@
 
 A multi-tenant, Retrieval-Augmented Generation (RAG) application that answers college enquiries using approved institutional documents and provides source citations.
 
-> **Status:** Phase 1 — Backend Foundation implemented and verified. Later phase features (MySQL, Spring Security, RAG, Frontend) are planned as documented.
+> **Status:** Phase 1 (Backend Foundation) completed. Phase 2 (Database Persistence) is approved with non-blocking limitations — verified against real MySQL 8.4.13 (Flyway `V1` migration applied and validated, Hibernate `ddl-auto: validate`, enquiry creation/retrieval, cross-college lookup isolation, and restart persistence) and automated H2 tests (45 passed, 0 failed). Client-supplied `collegeId` / `X-College-Id` remains temporary tenant context only, NOT authentication or authorization. Phase 3+ features (Authentication, Document Ingestion, Vector Search, LLM RAG, Frontend) remain pending.
 
 ## Goals
 - Answer natural-language questions using approved college documents.
@@ -33,7 +33,7 @@ A multi-tenant, Retrieval-Augmented Generation (RAG) application that answers co
 - `.github/` — workflow notes and future CI
 
 ## Getting started
-The repository currently contains the initial scaffold. Frontend and backend applications will be added incrementally.
+The repository currently contains the Spring Boot backend (Phase 1–2) along with project documentation and Docker infrastructure definitions. Frontend, authentication, and RAG components will be added incrementally.
 
 ### Prerequisites
 - Git

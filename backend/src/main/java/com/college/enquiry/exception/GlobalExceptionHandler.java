@@ -5,11 +5,13 @@ import com.college.enquiry.dto.ValidationErrorDetail;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -80,6 +82,42 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error("Malformed JSON request or invalid request body format"));
+    }
+
+    /**
+     * Handles missing or malformed tenant context headers/identifiers.
+     */
+    @ExceptionHandler(InvalidTenantException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidTenant(InvalidTenantException ex) {
+        log.warn("Invalid tenant context: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Handles missing required HTTP request headers.
+     */
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingRequestHeader(MissingRequestHeaderException ex) {
+        log.warn("Missing required request header: {}", ex.getHeaderName());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Required request header '" + ex.getHeaderName() + "' is missing"));
+    }
+
+    /**
+     * Handles database integrity violations without exposing SQL statements or schema internals.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        Throwable rootCause = ex.getMostSpecificCause();
+        log.warn("Database integrity violation: {} ({})",
+                ex.getClass().getSimpleName(),
+                rootCause != null ? rootCause.getClass().getSimpleName() : "unknown");
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error("Request violates a data integrity constraint"));
     }
 
     /**

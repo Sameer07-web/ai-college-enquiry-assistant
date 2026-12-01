@@ -22,6 +22,7 @@ public class EnquiryRequest {
 
     @NotBlank(message = "Student email is required")
     @Email(message = "Student email must be a well-formed email address")
+    @Size(max = 255, message = "Student email must not exceed 255 characters")
     private String studentEmail;
 
     @NotBlank(message = "Category is required")

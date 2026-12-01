@@ -1,5 +1,7 @@
 package com.college.enquiry.tenant;
 
+import com.college.enquiry.exception.InvalidTenantException;
+
 import java.util.regex.Pattern;
 
 /**
@@ -9,16 +11,15 @@ import java.util.regex.Pattern;
  * College identifiers must be lowercase alphanumeric strings with hyphens, between 2 and 50 characters
  * (e.g., {@code "mit-coe"}, {@code "stanford-eng"}).
  *
- * <p><strong>Multi-College Association Blueprint (Phase 2):</strong>
+ * <p><strong>Phase 2 Scoping vs. Phase 3 Security Invariant:</strong>
  * <ul>
- *   <li><strong>Relational Database (MySQL):</strong> Every tenant-scoped entity (e.g., documents, chunks,
- *       conversations, enquiries) will contain a foreign key column {@code college_id VARCHAR(50) NOT NULL}.</li>
- *   <li><strong>Vector Database (Qdrant):</strong> Every indexed chunk payload will store {@code college_id},
- *       and every similarity query must enforce a tenant payload filter.</li>
- *   <li><strong>Security Invariant:</strong> A client-supplied college identifier in an HTTP header, URL path,
- *       or request body is strictly a <em>requested context</em>, NEVER proof of authorization. In Phase 2,
- *       Spring Security authentication and JWT claims will server-validate user membership against the target
- *       college before granting access.</li>
+ *   <li><strong>Relational Database (MySQL):</strong> Tenant-scoped entities (such as {@code enquiries})
+ *       contain a {@code college_id VARCHAR(50) NOT NULL} column, and repository lookups filter by
+ *       {@code college_id}.</li>
+ *   <li><strong>Temporary Phase 2 Limitation:</strong> A client-supplied college identifier in an HTTP
+ *       header ({@value #TENANT_HEADER}) or request body is strictly a <em>requested context</em>, NEVER
+ *       proof of authorization. Authentication, JWT claims, and server-side membership validation are
+ *       deferred to Phase 3+.</li>
  * </ul>
  */
 public final class CollegeTenant {
@@ -48,5 +49,24 @@ public final class CollegeTenant {
      */
     public static String normalize(String identifier) {
         return identifier == null ? null : identifier.trim().toLowerCase();
+    }
+
+    /**
+     * Normalizes and validates a college identifier in one centralized step.
+     *
+     * @param identifier raw college identifier
+     * @return normalized lowercase trimmed identifier
+     * @throws InvalidTenantException if identifier is missing, blank, or invalid
+     */
+    public static String requireValid(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            throw new InvalidTenantException("College identifier is required");
+        }
+        String normalized = normalize(identifier);
+        if (!isValid(normalized)) {
+            throw new InvalidTenantException(
+                    "College identifier must be 2-50 lowercase alphanumeric characters or hyphens");
+        }
+        return normalized;
     }
 }
