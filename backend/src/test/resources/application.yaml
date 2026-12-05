@@ -1,9 +1,31 @@
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        secure: false
 
 spring:
   application:
     name: college-enquiry-assistant
+  ai:
+    model:
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        transcription: none
+        speech: none
+    vectorstore:
+      type: in-memory
+      qdrant:
+        initialize-schema: false
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+      table-name: SPRING_SESSION
   datasource:
     url: jdbc:h2:mem:college_enquiry_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
@@ -20,8 +42,16 @@ spring:
 app:
   name: "AI College Enquiry Assistant"
   version: "1.0.0"
-  description: "AI College Enquiry Assistant - Phase 2 Persistence (Test)"
+  description: "AI College Enquiry Assistant - Phase 5 RAG (Test)"
   api-prefix: "/api/v1"
+  rag:
+    provider: local
+    strict-config-validation: false
+    storage-root: ${java.io.tmpdir}/college-enquiry-test-kb
+  mail:
+    enabled: false
+    from-address: no-reply@test.local
+    frontend-base-url: http://localhost:5173
 
 management:
   endpoints:

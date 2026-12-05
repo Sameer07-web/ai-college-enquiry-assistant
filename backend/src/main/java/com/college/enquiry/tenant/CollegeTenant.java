@@ -2,6 +2,7 @@ package com.college.enquiry.tenant;
 
 import com.college.enquiry.exception.InvalidTenantException;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -48,7 +49,7 @@ public final class CollegeTenant {
      * @return normalized identifier, or null if input is null
      */
     public static String normalize(String identifier) {
-        return identifier == null ? null : identifier.trim().toLowerCase();
+        return identifier == null ? null : identifier.trim().toLowerCase(Locale.ROOT);
     }
 
     /**

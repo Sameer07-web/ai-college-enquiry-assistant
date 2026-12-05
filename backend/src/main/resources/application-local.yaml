@@ -1,7 +1,31 @@
 # Local development profile only (activate with --spring.profiles.active=local).
 # Do not use these fallback defaults in staging or production environments.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
 spring:
+  ai:
+    model:
+      chat: ${AI_MODEL_CHAT:none}
+      embedding: ${AI_MODEL_EMBEDDING:none}
+      image: none
+      moderation: none
+      audio:
+        transcription: none
+        speech: none
+    vectorstore:
+      type: ${VECTORSTORE_TYPE:in-memory}
   datasource:
     url: ${DB_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:college_enquiry}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     username: ${DB_USERNAME:college_app}
     password: ${DB_PASSWORD:change_me_local_only}
+
+app:
+  security:
+    mfa-encryption-key: ${MFA_ENCRYPTION_KEY:local-dev-only-mfa-aes256-key-32b}
+  rag:
+    provider: ${AI_PROVIDER:local}
+    strict-config-validation: false

@@ -2,9 +2,13 @@ package com.college.enquiry.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -27,6 +31,36 @@ public class EnquiryEntity {
 
     @Column(name = "college_id", nullable = false, length = 50)
     private String collegeId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "college_fk_id",
+            foreignKey = @ForeignKey(name = "fk_enquiries_college")
+    )
+    private College college;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "user_fk_id",
+            foreignKey = @ForeignKey(name = "fk_enquiries_user")
+    )
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "assigned_to_user_id",
+            foreignKey = @ForeignKey(name = "fk_enquiries_assigned_to")
+    )
+    private User assignedToUser;
+
+    @Column(name = "tracking_token_hash", length = 64)
+    private String trackingTokenHash;
+
+    @Column(name = "tracking_token_expires_at")
+    private Instant trackingTokenExpiresAt;
+
+    @Column(name = "tracking_token_revoked_at")
+    private Instant trackingTokenRevokedAt;
 
     @Column(name = "student_name", nullable = false, length = 100)
     private String studentName;
@@ -93,6 +127,14 @@ public class EnquiryEntity {
         this.collegeId = collegeId;
     }
 
+    public College getCollege() {
+        return college;
+    }
+
+    public void setCollege(College college) {
+        this.college = college;
+    }
+
     public String getStudentName() {
         return studentName;
     }
@@ -155,5 +197,45 @@ public class EnquiryEntity {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
+
+    public User getAssignedToUser() {
+        return assignedToUser;
+    }
+
+    public void setAssignedToUser(User assignedToUser) {
+        this.assignedToUser = assignedToUser;
+    }
+
+    public String getTrackingTokenHash() {
+        return trackingTokenHash;
+    }
+
+    public void setTrackingTokenHash(String trackingTokenHash) {
+        this.trackingTokenHash = trackingTokenHash;
+    }
+
+    public Instant getTrackingTokenExpiresAt() {
+        return trackingTokenExpiresAt;
+    }
+
+    public void setTrackingTokenExpiresAt(Instant trackingTokenExpiresAt) {
+        this.trackingTokenExpiresAt = trackingTokenExpiresAt;
+    }
+
+    public Instant getTrackingTokenRevokedAt() {
+        return trackingTokenRevokedAt;
+    }
+
+    public void setTrackingTokenRevokedAt(Instant trackingTokenRevokedAt) {
+        this.trackingTokenRevokedAt = trackingTokenRevokedAt;
     }
 }

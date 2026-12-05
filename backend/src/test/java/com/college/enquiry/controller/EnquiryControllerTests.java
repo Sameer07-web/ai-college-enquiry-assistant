@@ -1,6 +1,10 @@
 package com.college.enquiry.controller;
 
+import com.college.enquiry.entity.PlatformRole;
+import com.college.enquiry.entity.User;
 import com.college.enquiry.repository.EnquiryRepository;
+import com.college.enquiry.repository.UserRepository;
+import com.college.enquiry.security.UserPrincipal;
 import com.college.enquiry.tenant.CollegeTenant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,10 +17,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.UUID;
+
 import static org.hamcrest.Matchers.emptyOrNullString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -32,11 +40,25 @@ class EnquiryControllerTests {
     @Autowired
     private EnquiryRepository enquiryRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private UserPrincipal platformAdminPrincipal;
 
     @BeforeEach
     void cleanDatabase() {
         enquiryRepository.deleteAllInBatch();
+        User admin = userRepository.findByEmailNormalized("admin@platform.test")
+                .orElseGet(() -> userRepository.save(new User(
+                        UUID.randomUUID().toString(),
+                        "admin@platform.test",
+                        "admin@platform.test",
+                        "Platform Admin",
+                        PlatformRole.PLATFORM_ADMIN,
+                        true
+                )));
+        platformAdminPrincipal = new UserPrincipal(admin);
     }
 
     @Test
@@ -53,6 +75,7 @@ class EnquiryControllerTests {
                 """;
 
         mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validJson))
                 .andExpect(status().isCreated())
@@ -68,8 +91,18 @@ class EnquiryControllerTests {
     }
 
     @Test
-    @DisplayName("End-to-End: POST enquiry persists in database and GET with matching X-College-Id retrieves exact record")
-    void shouldCreateAndRetrieveEnquiryViaRestEndpoints() throws Exception {
+    @DisplayName("GET /api/v1/enquiries/{id} without authentication returns HTTP 401")
+    void shouldRejectUnauthenticatedGetEnquiry() throws Exception {
+        mockMvc.perform(get("/api/v1/enquiries/00000000-0000-0000-0000-000000000000")
+                        .header(CollegeTenant.TENANT_HEADER, "mit-coe")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success", is(false)));
+    }
+
+    @Test
+    @DisplayName("Authenticated platform admin retrieves enquiry with matching X-College-Id")
+    void shouldCreateAndRetrieveEnquiryViaRestEndpointsWhenAuthorized() throws Exception {
         String json = """
                 {
                     "collegeId": "stanford-eng",
@@ -81,6 +114,7 @@ class EnquiryControllerTests {
                 """;
 
         String postResult = mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -90,6 +124,7 @@ class EnquiryControllerTests {
         String createdId = rootNode.path("data").path("enquiryId").asString();
 
         mockMvc.perform(get("/api/v1/enquiries/" + createdId)
+                        .with(user(platformAdminPrincipal))
                         .header(CollegeTenant.TENANT_HEADER, "stanford-eng")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -115,6 +150,7 @@ class EnquiryControllerTests {
                 """;
 
         String postResult = mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -123,6 +159,7 @@ class EnquiryControllerTests {
         String createdId = objectMapper.readTree(postResult).path("data").path("enquiryId").asString();
 
         mockMvc.perform(get("/api/v1/enquiries/" + createdId)
+                        .with(user(platformAdminPrincipal))
                         .header(CollegeTenant.TENANT_HEADER, "college-beta")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
@@ -132,15 +169,17 @@ class EnquiryControllerTests {
     }
 
     @Test
-    @DisplayName("GET /api/v1/enquiries/{id} with missing or invalid X-College-Id should return HTTP 400")
+    @DisplayName("GET /api/v1/enquiries/{id} with missing or invalid X-College-Id for platform admin should return HTTP 400")
     void shouldRejectMissingOrInvalidCollegeHeaderOnGetEnquiry() throws Exception {
         mockMvc.perform(get("/api/v1/enquiries/00000000-0000-0000-0000-000000000000")
+                        .with(user(platformAdminPrincipal))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success", is(false)))
                 .andExpect(jsonPath("$.message", is("College identifier is required")));
 
         mockMvc.perform(get("/api/v1/enquiries/00000000-0000-0000-0000-000000000000")
+                        .with(user(platformAdminPrincipal))
                         .header(CollegeTenant.TENANT_HEADER, "INVALID_TENANT!")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -164,6 +203,7 @@ class EnquiryControllerTests {
                 """.formatted(overlongEmail);
 
         mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest())
@@ -186,6 +226,7 @@ class EnquiryControllerTests {
                 """;
 
         mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidJson))
                 .andExpect(status().isBadRequest())
@@ -201,6 +242,7 @@ class EnquiryControllerTests {
         String malformedJson = "{ \"collegeId\": \"mit-coe\", \"studentName\": ";
 
         mockMvc.perform(post("/api/v1/enquiries")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(malformedJson))
                 .andExpect(status().isBadRequest())
@@ -213,6 +255,7 @@ class EnquiryControllerTests {
     @DisplayName("GET /api/v1/enquiries/{id} with nonexistent ID and valid X-College-Id should return HTTP 404")
     void shouldReturnNotFoundForNonExistentEnquiry() throws Exception {
         mockMvc.perform(get("/api/v1/enquiries/00000000-0000-0000-0000-000000000000")
+                        .with(user(platformAdminPrincipal))
                         .header(CollegeTenant.TENANT_HEADER, "mit-coe"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success", is(false)))
@@ -221,9 +264,10 @@ class EnquiryControllerTests {
     }
 
     @Test
-    @DisplayName("GET /api/v1/unknown-endpoint should return HTTP 404")
+    @DisplayName("GET /api/v1/unknown-endpoint when authenticated should return HTTP 404")
     void shouldReturnNotFoundForUnmappedEndpoint() throws Exception {
-        mockMvc.perform(get("/api/v1/unknown-endpoint"))
+        mockMvc.perform(get("/api/v1/unknown-endpoint")
+                        .with(user(platformAdminPrincipal)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success", is(false)))
                 .andExpect(jsonPath("$.timestamp", not(emptyOrNullString())));

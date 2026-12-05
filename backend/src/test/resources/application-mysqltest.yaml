@@ -1,0 +1,50 @@
+# Activated only explicitly via -Dspring.profiles.active=mysqltest for dedicated MySQL 8.4 integration verification.
+# Safety requirements (enforced fail-fast before Flyway or DataSource initialization):
+#   1. MYSQL_TEST_ALLOW_DESTRUCTIVE=true must be explicitly set.
+#   2. Effective MySQL database/schema name (via DB_NAME or DB_URL) must end in '_test' or '_tests'
+#      (for example: college_enquiry_test).
+#   3. Required env vars: DB_HOST, DB_NAME (or DB_URL), DB_USERNAME, DB_PASSWORD, MYSQL_TEST_ALLOW_DESTRUCTIVE=true.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+spring:
+  ai:
+    model:
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        transcription: none
+        speech: none
+    vectorstore:
+      type: in-memory
+      qdrant:
+        initialize-schema: false
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+      table-name: SPRING_SESSION
+  datasource:
+    url: ${DB_URL:jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+app:
+  rag:
+    provider: local
+    strict-config-validation: false
+    storage-root: ${java.io.tmpdir}/college-enquiry-mysqltest-kb

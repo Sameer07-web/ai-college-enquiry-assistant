@@ -7,6 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Locale;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -46,5 +48,18 @@ class CollegeTenantTests {
     void shouldRejectInvalidTenantInRequireValid(String candidate) {
         assertThatThrownBy(() -> CollegeTenant.requireValid(candidate))
                 .isInstanceOf(InvalidTenantException.class);
+    }
+
+    @Test
+    @DisplayName("Should normalize college identifiers independently of JVM default locale")
+    void shouldNormalizeIndependentlyOfDefaultLocale() {
+        Locale originalLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertThat(CollegeTenant.normalize("  MIT-ENGINEERING  ")).isEqualTo("mit-engineering");
+            assertThat(CollegeTenant.requireValid("  IIT-BOMBAY  ")).isEqualTo("iit-bombay");
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
     }
 }
