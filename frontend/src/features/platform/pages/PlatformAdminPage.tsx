@@ -38,6 +38,47 @@ import {
 } from '@/services/api/platformApi';
 import { getStatusBadgeVariant } from '@/utils/statusBadge';
 
+function QuotaUsage({
+  label,
+  context,
+  used,
+  limit,
+  valueLabel,
+}: {
+  label: string;
+  context: string;
+  used: number;
+  limit: number;
+  valueLabel: string;
+}) {
+  const percentage = limit > 0 ? Math.min((used / limit) * 100, 100) : null;
+
+  return (
+    <div className="min-w-0 space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="shrink-0 font-mono text-foreground">{valueLabel}</span>
+      </div>
+      {percentage !== null && (
+        <div
+          role="progressbar"
+          aria-label={`${context} ${label.toLowerCase()} quota usage`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percentage)}
+          aria-valuetext={`${valueLabel} ${label.toLowerCase()} used`}
+          className="h-1.5 overflow-hidden rounded-full bg-secondary"
+        >
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${String(percentage)}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PlatformAdminPage() {
   const queryClient = useQueryClient();
   const [newSlug, setNewSlug] = useState('');
@@ -47,6 +88,8 @@ export function PlatformAdminPage() {
   );
   const [adminCollegeSlug, setAdminCollegeSlug] = useState('');
   const [adminUserId, setAdminUserId] = useState('');
+  const [confirmSuspendCollegeId, setConfirmSuspendCollegeId] = useState<string | null>(null);
+  const [confirmDisableUserId, setConfirmDisableUserId] = useState<string | null>(null);
   const [assignFormError, setAssignFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -128,6 +171,7 @@ export function PlatformAdminPage() {
     onSuccess: async (updated) => {
       setActionError(null);
       setActionSuccess(`Updated ${updated.collegeId} status to ${updated.status}.`);
+      setConfirmSuspendCollegeId(null);
       await invalidateAll();
     },
     onError: (err) => {
@@ -160,6 +204,7 @@ export function PlatformAdminPage() {
     onSuccess: async (updated) => {
       setActionError(null);
       setActionSuccess(`User ${updated.email} is now ${updated.enabled ? 'ENABLED' : 'DISABLED'}.`);
+      setConfirmDisableUserId(null);
       await invalidateAll();
     },
     onError: (err) => {
@@ -259,6 +304,9 @@ export function PlatformAdminPage() {
   }
 
   const dash = dashboardQuery.data;
+  const tenantAnalyticsById = new Map(
+    (analyticsQuery.data?.tenantBreakdown ?? []).map((row) => [row.collegeId, row]),
+  );
   const planCodeByCollegeId = new Map(
     (analyticsQuery.data?.tenantBreakdown ?? []).map((row) => [row.collegeId, row.planCode]),
   );
@@ -300,7 +348,7 @@ export function PlatformAdminPage() {
               <p className="text-xs font-medium text-muted-foreground">
                 Colleges (Active / Pending)
               </p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {dash.totalColleges} ({dash.activeColleges} / {dash.pendingApprovalColleges})
               </p>
             </div>
@@ -314,7 +362,7 @@ export function PlatformAdminPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Total Platform Users</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">{dash.totalUsers}</p>
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">{dash.totalUsers}</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
               <Users className="h-5 w-5" aria-hidden="true" />
@@ -328,7 +376,7 @@ export function PlatformAdminPage() {
               <p className="text-xs font-medium text-muted-foreground">
                 Enquiries &amp; AI Queries
               </p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {dash.totalEnquiries} / {dash.totalAiMessages}
               </p>
             </div>
@@ -342,7 +390,9 @@ export function PlatformAdminPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Open Support Tickets</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">{dash.openSupportTickets}</p>
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
+                {dash.openSupportTickets}
+              </p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
               <LifeBuoy className="h-5 w-5" aria-hidden="true" />
@@ -470,6 +520,15 @@ export function PlatformAdminPage() {
           <h2 className="text-base font-semibold text-foreground">
             Tenant Registry &amp; Subscriptions
           </h2>
+          {plansQuery.isError && (
+            <ErrorState
+              title="Could not load subscription plans"
+              message="Plan assignment and quota limits are temporarily unavailable."
+              onRetry={() => {
+                void plansQuery.refetch();
+              }}
+            />
+          )}
           {collegesQuery.data.length === 0 ? (
             <EmptyState
               title="No college tenants"
@@ -479,6 +538,10 @@ export function PlatformAdminPage() {
             <div className="space-y-2.5">
               {collegesQuery.data.map((college) => {
                 const currentPlanCode = planCodeByCollegeId.get(college.collegeId);
+                const tenantAnalytics = tenantAnalyticsById.get(college.collegeId);
+                const currentPlan = plansQuery.data?.find(
+                  (plan) => plan.planCode === currentPlanCode,
+                );
                 const selectedPlanValue =
                   currentPlanCode && plansQuery.data?.some((p) => p.planCode === currentPlanCode)
                     ? currentPlanCode
@@ -487,20 +550,49 @@ export function PlatformAdminPage() {
                 return (
                   <div
                     key={college.collegeId}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3.5 text-sm"
+                    className="grid gap-3 rounded-xl border border-border bg-surface-subtle p-3.5 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(14rem,auto)]"
                   >
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="font-semibold text-foreground">{college.name}</span>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        ({college.collegeId})
-                      </span>
-                      <Badge variant={getStatusBadgeVariant(college.status)} size="sm">
-                        {college.status}
-                      </Badge>
-                      {currentPlanCode && (
-                        <Badge variant="primary" size="sm">
-                          {`Plan: ${currentPlanCode}`}
+                    <div className="min-w-0 space-y-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">{college.name}</span>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          ({college.collegeId})
+                        </span>
+                        <Badge variant={getStatusBadgeVariant(college.status)} size="sm">
+                          {college.status}
                         </Badge>
+                        {currentPlanCode && (
+                          <Badge variant="primary" size="sm">
+                            {`Plan: ${currentPlanCode}`}
+                          </Badge>
+                        )}
+                      </div>
+                      {tenantAnalytics && currentPlan ? (
+                        <div className="grid max-w-lg grid-cols-2 gap-3">
+                          <QuotaUsage
+                            label="Documents"
+                            context={college.name}
+                            used={tenantAnalytics.totalDocuments}
+                            limit={currentPlan.maxDocuments}
+                            valueLabel={`${String(tenantAnalytics.totalDocuments)} / ${String(currentPlan.maxDocuments)}`}
+                          />
+                          <QuotaUsage
+                            label="Storage"
+                            context={college.name}
+                            used={tenantAnalytics.storageBytes}
+                            limit={currentPlan.maxStorageMb * 1024 * 1024}
+                            valueLabel={`${(tenantAnalytics.storageBytes / (1024 * 1024)).toFixed(1)} / ${String(currentPlan.maxStorageMb)} MB`}
+                          />
+                        </div>
+                      ) : (
+                        <p
+                          role={analyticsQuery.isError || plansQuery.isError ? 'alert' : 'status'}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {analyticsQuery.isLoading || plansQuery.isLoading
+                            ? 'Loading subscription usage...'
+                            : 'Subscription usage unavailable'}
+                        </p>
                       )}
                     </div>
 
@@ -519,19 +611,62 @@ export function PlatformAdminPage() {
                         </Button>
                       )}
                       {college.status === 'ACTIVE' && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            statusMutation.mutate({
-                              collegeId: college.collegeId,
-                              status: 'SUSPENDED',
-                            });
-                          }}
-                        >
-                          Suspend
-                        </Button>
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={confirmSuspendCollegeId === college.collegeId}
+                            aria-controls={`suspend-confirmation-${college.collegeId}`}
+                            disabled={statusMutation.isPending}
+                            onClick={() => {
+                              setConfirmSuspendCollegeId((current) =>
+                                current === college.collegeId ? null : college.collegeId,
+                              );
+                            }}
+                          >
+                            Suspend
+                          </Button>
+                          {confirmSuspendCollegeId === college.collegeId && (
+                            <div
+                              id={`suspend-confirmation-${college.collegeId}`}
+                              role="group"
+                              aria-label={`Confirm suspending ${college.name}`}
+                              className="basis-full rounded-lg border border-warning-border bg-warning-surface p-3 sm:col-span-2"
+                            >
+                              <p className="text-xs text-foreground">
+                                Suspend {college.name}? College workspace access will be restricted.
+                              </p>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={statusMutation.isPending}
+                                  onClick={() => {
+                                    setConfirmSuspendCollegeId(null);
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  isLoading={statusMutation.isPending}
+                                  onClick={() => {
+                                    statusMutation.mutate({
+                                      collegeId: college.collegeId,
+                                      status: 'SUSPENDED',
+                                    });
+                                  }}
+                                >
+                                  Confirm suspension
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                       {college.status === 'SUSPENDED' && (
                         <Button
@@ -577,14 +712,26 @@ export function PlatformAdminPage() {
             </div>
           )}
         </Card>
+      ) : collegesQuery.isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading tenant registry...
+        </p>
       ) : null}
 
-      {analyticsQuery.data && analyticsQuery.data.tenantBreakdown.length > 0 && (
+      {analyticsQuery.isError ? (
+        <ErrorState
+          title="Could not load cross-tenant analytics"
+          message="Tenant volume and subscription usage data are temporarily unavailable."
+          onRetry={() => {
+            void analyticsQuery.refetch();
+          }}
+        />
+      ) : analyticsQuery.data && analyticsQuery.data.tenantBreakdown.length > 0 ? (
         <Card className="space-y-3 p-5">
           <h2 className="text-base font-semibold text-foreground">Cross-Tenant Volume Analytics</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] text-left text-sm">
-              <thead className="border-b border-border text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <thead className="border-b border-border text-xs font-semibold text-muted-foreground">
                 <tr>
                   <th className="py-2.5 pr-4">College</th>
                   <th className="py-2.5 pr-4">Status</th>
@@ -617,12 +764,24 @@ export function PlatformAdminPage() {
             </table>
           </div>
         </Card>
-      )}
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-3 p-5">
           <h2 className="text-base font-semibold text-foreground">Platform Users</h2>
-          {usersQuery.data && usersQuery.data.length > 0 ? (
+          {usersQuery.isError ? (
+            <ErrorState
+              title="Could not load platform users"
+              message="User administration data is temporarily unavailable."
+              onRetry={() => {
+                void usersQuery.refetch();
+              }}
+            />
+          ) : usersQuery.isLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading platform users...
+            </p>
+          ) : usersQuery.data && usersQuery.data.length > 0 ? (
             <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
               {usersQuery.data.map((u) => (
                 <li
@@ -642,12 +801,57 @@ export function PlatformAdminPage() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    aria-expanded={u.enabled ? confirmDisableUserId === u.userId : undefined}
+                    aria-controls={`disable-confirmation-${u.userId}`}
+                    disabled={userStatusMutation.isPending}
                     onClick={() => {
-                      userStatusMutation.mutate({ userId: u.userId, enabled: !u.enabled });
+                      if (u.enabled) {
+                        setConfirmDisableUserId((current) =>
+                          current === u.userId ? null : u.userId,
+                        );
+                        return;
+                      }
+                      userStatusMutation.mutate({ userId: u.userId, enabled: true });
                     }}
                   >
                     {u.enabled ? 'Disable' : 'Enable'}
                   </Button>
+                  {u.enabled && confirmDisableUserId === u.userId && (
+                    <div
+                      id={`disable-confirmation-${u.userId}`}
+                      role="group"
+                      aria-label={`Confirm disabling ${u.fullName}`}
+                      className="basis-full rounded-lg border border-warning-border bg-warning-surface p-3"
+                    >
+                      <p className="text-xs text-foreground">
+                        Disable {u.fullName}? This blocks the account from signing in.
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={userStatusMutation.isPending}
+                          onClick={() => {
+                            setConfirmDisableUserId(null);
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          isLoading={userStatusMutation.isPending}
+                          onClick={() => {
+                            userStatusMutation.mutate({ userId: u.userId, enabled: false });
+                          }}
+                        >
+                          Confirm disable
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -660,7 +864,19 @@ export function PlatformAdminPage() {
 
         <Card className="space-y-3 p-5">
           <h2 className="text-base font-semibold text-foreground">Support Tickets Queue</h2>
-          {ticketsQuery.data && ticketsQuery.data.length > 0 ? (
+          {ticketsQuery.isError ? (
+            <ErrorState
+              title="Could not load support tickets"
+              message="The support queue is temporarily unavailable."
+              onRetry={() => {
+                void ticketsQuery.refetch();
+              }}
+            />
+          ) : ticketsQuery.isLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading support tickets...
+            </p>
+          ) : ticketsQuery.data && ticketsQuery.data.length > 0 ? (
             <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
               {ticketsQuery.data.map((t) => (
                 <li
@@ -699,7 +915,19 @@ export function PlatformAdminPage() {
         </Card>
       </div>
 
-      {auditLogsQuery.data && (
+      {auditLogsQuery.isError ? (
+        <ErrorState
+          title="Could not load governance audit logs"
+          message="The platform audit trail is temporarily unavailable."
+          onRetry={() => {
+            void auditLogsQuery.refetch();
+          }}
+        />
+      ) : auditLogsQuery.isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading governance audit logs...
+        </p>
+      ) : auditLogsQuery.data ? (
         <Card className="space-y-3 p-5">
           <h2 className="text-base font-semibold text-foreground">
             Platform Governance Audit Logs
@@ -723,7 +951,7 @@ export function PlatformAdminPage() {
             </ul>
           )}
         </Card>
-      )}
+      ) : null}
     </div>
   );
 }

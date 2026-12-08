@@ -59,7 +59,7 @@ describe('Application and Routing', () => {
     const isolationCard = isolationHeading.closest('section');
     expect(isolationCard).not.toBeNull();
     if (isolationCard) {
-      expect(within(isolationCard).getByText('Tenant-Scoped')).toBeInTheDocument();
+      expect(within(isolationCard).getByText('02')).toBeInTheDocument();
     }
 
     const main = screen.getByRole('main');
@@ -71,6 +71,27 @@ describe('Application and Routing', () => {
       'href',
       '/chat',
     );
+  });
+
+  it('uses the active-college API for homepage discovery and carries search into the directory', async () => {
+    const user = userEvent.setup();
+    renderAtRoute('/');
+
+    expect(
+      await screen.findByRole('link', { name: /MIT College of Engineering/i }),
+    ).toHaveAttribute('href', '/colleges/mit-coe');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search colleges' }), 'MIT');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    const directorySearch = await screen.findByRole('searchbox', {
+      name: 'Search active colleges',
+    });
+    expect(directorySearch).toHaveValue('MIT');
+    expect(
+      await screen.findByRole('link', { name: /MIT College of Engineering/i }),
+    ).toHaveAttribute('href', '/colleges/mit-coe');
+    expect(screen.queryByRole('link', { name: /College Alpha/i })).not.toBeInTheDocument();
   });
 
   it('renders the not-found page for unknown routes', () => {
@@ -161,7 +182,7 @@ describe('Application and Routing', () => {
 
     const badge = await screen.findByTestId('health-status-badge');
     expect(badge).toHaveTextContent('UP');
-    expect(badge.className).toContain('emerald');
+    expect(badge.className).toContain('text-success');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -183,8 +204,8 @@ describe('Application and Routing', () => {
 
     const badge = await screen.findByTestId('health-status-badge');
     expect(badge).toHaveTextContent('DOWN');
-    expect(badge.className).toContain('red');
-    expect(badge.className).not.toContain('emerald');
+    expect(badge.className).toContain('text-destructive');
+    expect(badge.className).not.toContain('text-success');
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(/non-healthy status/i);

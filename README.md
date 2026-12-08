@@ -17,7 +17,7 @@ A multi-tenant, Retrieval-Augmented Generation (RAG) application that answers co
 | Layer | Technology |
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
-| Backend | Java 21, Spring Boot, Maven, Spring AI |
+| Backend | Java 25 (LTS), Spring Boot, Maven, Spring AI |
 | Relational database | MySQL |
 | Vector database | Qdrant |
 | PDF extraction | Apache PDFBox |
@@ -37,7 +37,7 @@ The repository currently contains the Spring Boot backend (Phase 1–2) along wi
 
 ### Prerequisites
 - Git
-- Java 21
+- Java 25 (LTS)
 - Node.js LTS and npm
 - Docker Desktop with Docker Compose
 - IntelliJ IDEA or VS Code

@@ -222,7 +222,10 @@ public final class Phase6GovernanceDtos {
             @NotBlank(message = "Current password is required")
             String currentPassword,
             @NotBlank(message = "Verification code is required")
-            @Pattern(regexp = "^[0-9]{6}$", message = "Verification code must be a 6-digit numeric code")
+            @Pattern(
+                    regexp = "^([0-9]{6}|[A-Za-z0-9]{4}-[A-Za-z0-9]{4})$",
+                    message = "Verification code must be a 6-digit code or recovery code (XXXX-XXXX)"
+            )
             String code
     ) {
     }

@@ -5,6 +5,8 @@ import com.college.enquiry.dto.EnquiryResponse;
 import com.college.enquiry.entity.College;
 import com.college.enquiry.entity.CollegeStatus;
 import com.college.enquiry.entity.EnquiryEntity;
+import com.college.enquiry.entity.PlatformRole;
+import com.college.enquiry.entity.User;
 import com.college.enquiry.repository.CollegeMembershipRepository;
 import com.college.enquiry.repository.CollegeRepository;
 import com.college.enquiry.repository.EnquiryRepository;
@@ -68,7 +70,26 @@ class FlywaySchemaAndCompatibilityTests {
                 "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL AND success = TRUE ORDER BY installed_rank",
                 String.class
         );
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
+
+        Integer bootstrapCheckCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'platform_admin_bootstrap_claim' AND LOWER(constraint_name) = 'chk_bootstrap_claim_key' AND constraint_type = 'CHECK'",
+                Integer.class);
+        assertThat(bootstrapCheckCount).isEqualTo(1);
+
+        User claimOwner = userRepository.saveAndFlush(new User(
+                UUID.randomUUID().toString(), "claim-owner@example.test", "claim-owner@example.test",
+                "Claim Constraint Fixture", PlatformRole.USER, true));
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO platform_admin_bootstrap_claim (claim_key, admin_user_fk_id, execution_source) VALUES (?, ?, ?)",
+                "ANOTHER_CLAIM", claimOwner.getId(), "migration-test"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        Integer ragEvalTablesCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) IN ('RAG_EVALUATION_DATASETS', 'RAG_EVALUATION_QUESTIONS', 'RAG_EVALUATION_RUNS', 'RAG_EVALUATION_RESULTS')",
+                Integer.class
+        );
+        assertThat(ragEvalTablesCount).isEqualTo(4);
 
         Integer aiSettingsTableExists = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('college_ai_settings', 'COLLEGE_AI_SETTINGS')",

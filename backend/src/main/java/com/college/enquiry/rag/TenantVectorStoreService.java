@@ -60,13 +60,28 @@ public class TenantVectorStoreService {
     }
 
     public List<Document> search(Long collegePkId, String query, int topK, double similarityThreshold) {
+        return search(collegePkId, query, topK, similarityThreshold, null);
+    }
+
+    public List<Document> search(
+            Long collegePkId,
+            String query,
+            int topK,
+            double similarityThreshold,
+            String optionalCategory) {
         requireCollegePkId(collegePkId);
         FilterExpressionBuilder b = new FilterExpressionBuilder();
+        var filterExpr = (optionalCategory != null && !optionalCategory.isBlank())
+                ? b.and(
+                        b.eq(TENANT_PK_FIELD, String.valueOf(collegePkId)),
+                        b.eq("category", optionalCategory.trim().toUpperCase())
+                ).build()
+                : b.eq(TENANT_PK_FIELD, String.valueOf(collegePkId)).build();
         SearchRequest request = SearchRequest.builder()
                 .query(query)
                 .topK(topK)
                 .similarityThreshold(similarityThreshold)
-                .filterExpression(b.eq(TENANT_PK_FIELD, String.valueOf(collegePkId)).build())
+                .filterExpression(filterExpr)
                 .build();
         return vectorStore.similaritySearch(request);
     }
@@ -89,6 +104,14 @@ public class TenantVectorStoreService {
     public String buildTenantFilterExpression(Long collegePkId) {
         requireCollegePkId(collegePkId);
         return TENANT_PK_FIELD + " == '" + collegePkId + "'";
+    }
+
+    public String buildFilterExpression(Long collegePkId, String optionalCategory) {
+        String tenantExpr = buildTenantFilterExpression(collegePkId);
+        if (optionalCategory != null && !optionalCategory.isBlank()) {
+            return tenantExpr + " && category == '" + optionalCategory.trim().toUpperCase() + "'";
+        }
+        return tenantExpr;
     }
 
     public VectorStore getVectorStore() {

@@ -1,0 +1,156 @@
+{
+  "planHash": "9945124fc9081b8de9dbeb9ff017e9df11b87d8564813fb088b89c187732a899",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-07T15:27:23.2790524Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E ai-college-enquiry-frontend@0.1.0 build\r\n\u003E tsc --noEmit \u0026\u0026 vite build\r\n\r\n\u001B[36mvite v8.4.0 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 2571 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                                 1.71 kB \u2502 gzip:  0.71 kB\r\ndist/assets/index-CNg9CgdA.css                 71.09 kB \u2502 gzip: 12.09 kB\r\ndist/assets/cn-DiIdgX75.js                      0.09 kB \u2502 gzip:  0.10 kB\r\ndist/assets/AdminResponsesPage-CQgWjhK_.js      0.35 kB \u2502 gzip:  0.26 kB\r\ndist/assets/statusBadge-w-tqOTB2.js             0.44 kB \u2502 gzip:  0.25 kB\r\ndist/assets/httpClient-C4RfBK7K.js              0.69 kB \u2502 gzip:  0.47 kB\r\ndist/assets/rolldown-runtime-BLXQ4ufn.js        0.77 kB \u2502 gzip:  0.44 kB\r\ndist/assets/buttonVariants-CGf4eFvP.js          1.20 kB \u2502 gzip:  0.52 kB\r\ndist/assets/LegalPage-B0QGFLRx.js               2.21 kB \u2502 gzip:  1.04 kB\r\ndist/assets/apiErrors-V8sRR-Gv.js               2.32 kB \u2502 gzip:  1.00 kB\r\ndist/assets/adminApi-D6Y7nIMt.js                2.75 kB \u2502 gzip:  0.61 kB\r\ndist/assets/ForgotPasswordPage-Cjk0MPVR.js      3.09 kB \u2502 gzip:  1.33 kB\r\ndist/assets/AboutPage-P8UJwdpG.js               3.78 kB \u2502 gzip:  1.50 kB\r\ndist/assets/HealthPage-P0F_rZ2i.js              3.89 kB \u2502 gzip:  1.46 kB\r\ndist/assets/VerifyEmailPage-CdU4xROj.js         4.78 kB \u2502 gzip:  1.89 kB\r\ndist/assets/ResetPasswordPage-DLQm7VtA.js       4.97 kB \u2502 gzip:  1.92 kB\r\ndist/assets/SupportPage-DPRQD5h2.js             5.05 kB \u2502 gzip:  1.73 kB\r\ndist/assets/AdminStaffPage-mZ13NkrA.js          5.21 kB \u2502 gzip:  1.97 kB\r\ndist/assets/RegisterPage-WdO8XCq0.js            5.90 kB \u2502 gzip:  1.94 kB\r\ndist/assets/StudentProfilePage-C7eC9YDO.js      6.43 kB \u2502 gzip:  2.39 kB\r\ndist/assets/DocumentUploadPage-DRtxNlVG.js      8.72 kB \u2502 gzip:  3.25 kB\r\ndist/assets/AdminSettingsPage-CIyDdKmk.js       9.16 kB \u2502 gzip:  2.80 kB\r\ndist/assets/StudentDocumentsPage-C21UbRaW.js    9.44 kB \u2502 gzip:  3.11 kB\r\ndist/assets/CollegeComparePage-DtdBMLv4.js     11.15 kB \u2502 gzip:  2.73 kB\r\ndist/assets/AdminDashboardPage-Z8jhs4KM.js     11.70 kB \u2502 gzip:  2.94 kB\r\ndist/assets/SavedCollegesPage-BTHWoxVP.js      11.91 kB \u2502 gzip:  2.96 kB\r\ndist/assets/StudentEnquiriesPage-A6XzRh3b.js   12.03 kB \u2502 gzip:  3.50 kB\r\ndist/assets/KnowledgeChatPage-OxqYQEvZ.js      13.65 kB \u2502 gzip:  3.72 kB\r\ndist/assets/StudentDashboardPage-DObce3uR.js   14.41 kB \u2502 gzip:  3.19 kB\r\ndist/assets/AdminEnquiriesPage-CpJ1EcqZ.js     14.70 kB \u2502 gzip:  4.30 kB\r\ndist/assets/AdminAnalyticsPage-D0svIB_6.js     16.83 kB \u2502 gzip:  3.82 kB\r\ndist/assets/PlatformAdminPage-BPiuUfpc.js      17.37 kB \u2502 gzip:  4.13 kB\r\ndist/assets/ExploreCollegesPage-Cy9_eYn7.js    18.86 kB \u2502 gzip:  4.70 kB\r\ndist/assets/CollegeDetailPage-BgP1G57E.js      22.20 kB \u2502 gzip:  5.07 kB\r\ndist/assets/vendor-icons-CHCvWHs9.js           25.25 kB \u2502 gzip:  8.24 kB\r\ndist/assets/RagEvaluationPage-CY3T-C0e.js      26.26 kB \u2502 gzip:  5.83 kB\r\ndist/assets/AccountSettingsPage-BoSjAEnw.js    28.05 kB \u2502 gzip:  7.30 kB\r\ndist/assets/index--Zf4XmeV.js                 134.81 kB \u2502 gzip: 30.72 kB\r\ndist/assets/vendor-forms-data-C34BOA-E.js     216.48 kB \u2502 gzip: 68.01 kB\r\ndist/assets/vendor-react-D2odMj0k.js          314.80 kB \u2502 gzip: 99.27 kB\r\n\r\n\u001B[32m\u2713 built in 1.59s\u001B[39m\r\n",
+        "durationMs": 13048
+      },
+      {
+        "name": "frontend-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E ai-college-enquiry-frontend@0.1.0 lint\r\n\u003E eslint .\r\n\r\n",
+        "durationMs": 33252
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E ai-college-enquiry-frontend@0.1.0 test:run\r\n\u003E vitest run --reporter=dot --maxWorkers=1 --fileParallelism=false\r\n\r\n\r\n RUN  v5.1.2 D:/GitHubProjects/ai-college-enquiry-assistant/frontend\r\n\r\nNot implemented: navigation to another Document\r\n\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\u00B7\r\n\r\n Test Files  19 passed (19)\r\n      Tests  98 passed (98)\r\n   Start at  20:55:03\r\n   Duration  133.85s (tests 38%, environment 27%, import 23%, setup 10%, transform 1%)\r\n\r\nEnvironment  jsdom was created 19 times \u00B7 35.15s total, 27% of tracked time\r\n             create it once per worker with pool: \u0027vmThreads\u0027 (keeps per-file isolation) or isolate: false (shares it across files)\r\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\r\n\r\n",
+        "durationMs": 135960,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 98,
+          "testsPassed": 98,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "home-route-http-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta\n      name=\u0022description\u0022\n      content=\u0022Explore participating colleges, compare courses and fees, ask the document-cited AI assistant, and submit verified admissions enquiries.\u0022\n    /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin /\u003E\n    \u003Clink\n      href=\u0022https://fonts.googleapis.com/css2?family=Instrument\u002BSerif\u0026family=Inter:wght@400;500;600\u0026family=JetBrains\u002BMono:wght@400;500\u0026display=swap\u0022\n      rel=\u0022stylesheet\u0022\n    /\u003E\n    \u003Ctitle\u003EAI College Enquiry Assistant\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody class=\u0022bg-background text-foreground antialiased\u0022\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\r\n\u003E ai-college-enquiry-frontend@0.1.0 dev\r\n\u003E vite --host 127.0.0.1\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v8.4.0\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m620\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 2966
+      },
+      {
+        "name": "secure-tracking-route-http-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta\n      name=\u0022description\u0022\n      content=\u0022Explore participating colleges, compare courses and fees, ask the document-cited AI assistant, and submit verified admissions enquiries.\u0022\n    /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin /\u003E\n    \u003Clink\n      href=\u0022https://fonts.googleapis.com/css2?family=Instrument\u002BSerif\u0026family=Inter:wght@400;500;600\u0026family=JetBrains\u002BMono:wght@400;500\u0026display=swap\u0022\n      rel=\u0022stylesheet\u0022\n    /\u003E\n    \u003Ctitle\u003EAI College Enquiry Assistant\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody class=\u0022bg-background text-foreground antialiased\u0022\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n",
+        "durationMs": 994
+      }
+    ],
+    "executions": [
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "D:\\GitHubProjects\\ai-college-enquiry-assistant\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "frontend-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "D:\\GitHubProjects\\ai-college-enquiry-assistant\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "test:run",
+          "--",
+          "--reporter=dot",
+          "--maxWorkers=1",
+          "--fileParallelism=false"
+        ],
+        "cwd": "D:\\GitHubProjects\\ai-college-enquiry-assistant\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "home-route-http-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "D:\\GitHubProjects\\ai-college-enquiry-assistant\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "secure-tracking-route-http-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "D:\\GitHubProjects\\ai-college-enquiry-assistant\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

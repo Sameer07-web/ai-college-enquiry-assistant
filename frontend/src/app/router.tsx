@@ -24,6 +24,7 @@ import {
   KnowledgeChatPage,
   LegalPage,
   PlatformAdminPage,
+  RagEvaluationPage,
   RegisterPage,
   ResetPasswordPage,
   SavedCollegesPage,
@@ -253,6 +254,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <ProtectedRoute requiredPlatformAdmin>
             <PlatformAdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'platform/rag-evaluation',
+        element: (
+          <ProtectedRoute requiredPlatformAdmin>
+            <RagEvaluationPage />
           </ProtectedRoute>
         ),
       },

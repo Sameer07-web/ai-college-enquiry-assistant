@@ -5,15 +5,13 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary bg-linear-to-r from-accent to-primary text-primary-foreground shadow-primary hover:from-primary hover:to-primary-strong focus-visible:outline-primary',
-  secondary:
-    'bg-primary-tint text-primary-strong hover:bg-primary-tint-border/70 focus-visible:outline-primary',
+    'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-primary',
+  secondary: 'bg-secondary text-secondary-foreground hover:bg-muted focus-visible:outline-primary',
   outline:
-    'border border-border bg-surface text-foreground shadow-2xs hover:border-primary-tint-border hover:bg-primary-tint/50 hover:text-primary-strong focus-visible:outline-primary',
+    'border border-border bg-surface text-foreground hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-primary',
   ghost:
-    'text-muted-foreground hover:bg-primary-tint/60 hover:text-primary-strong focus-visible:outline-primary',
-  destructive:
-    'bg-destructive text-white shadow-2xs hover:bg-red-800 focus-visible:outline-destructive',
+    'text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-primary',
+  destructive: 'bg-destructive text-white hover:bg-red-800 focus-visible:outline-destructive',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -33,7 +31,7 @@ export function buttonVariants({
   className?: string;
 } = {}): string {
   return cn(
-    'inline-flex cursor-pointer items-center justify-center font-medium transition-all duration-150 select-none',
+    'inline-flex cursor-pointer items-center justify-center font-medium transition-colors duration-150 select-none',
     'focus-visible:outline-2 focus-visible:outline-offset-2',
     'disabled:pointer-events-none disabled:opacity-50',
     variantClasses[variant],

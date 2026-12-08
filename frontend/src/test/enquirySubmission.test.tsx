@@ -177,6 +177,7 @@ describe('Public Enquiry Submission (/enquiries/new)', () => {
     expect(
       await screen.findByRole('heading', { name: /Enquiry Submitted Successfully/i }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/private tracking token sent to your email/i)).toBeInTheDocument();
     expect(screen.getByTestId('submitted-enquiry-id')).toHaveTextContent(
       mockEnquiryResponse.enquiryId,
     );
@@ -289,7 +290,7 @@ describe('Public Enquiry Submission (/enquiries/new)', () => {
     expect(screen.getByLabelText(/Student Name/i)).toBeInTheDocument();
   });
 
-  it('navigates from confirmation Track Enquiry link to the tracking page without calling unsafe GET /api/v1/enquiries/:id', async () => {
+  it('navigates from confirmation to token-based tracking without calling the authenticated enquiry detail GET', async () => {
     let unsafeGetCalled = false;
     server.use(
       http.get('/api/v1/enquiries/:id', () => {
@@ -304,6 +305,9 @@ describe('Public Enquiry Submission (/enquiries/new)', () => {
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: /Submit Enquiry/i }));
 
+    expect(
+      await screen.findByRole('heading', { name: /Enquiry Submitted Successfully/i }),
+    ).toBeInTheDocument();
     await user.click(
       within(screen.getByRole('main')).getByRole('link', { name: /Track Enquiry/i }),
     );
@@ -311,8 +315,8 @@ describe('Public Enquiry Submission (/enquiries/new)', () => {
     expect(await screen.findByRole('heading', { name: /Track Your Enquiry/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Page not found/i })).not.toBeInTheDocument();
     expect(unsafeGetCalled).toBe(false);
-    expect(screen.getAllByText(mockEnquiryResponse.enquiryId).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(mockEnquiryResponse.collegeId).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText(/Enquiry Identifier/i)).toHaveValue(mockEnquiryResponse.enquiryId);
+    expect(screen.getByLabelText(/College Identifier/i)).toHaveValue(mockEnquiryResponse.collegeId);
   });
 
   it('handles HTTP 409 conflict safely without exposing backend internals and preserves form values', async () => {

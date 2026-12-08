@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
 import { useAuth } from '@/features/auth/useAuth';
 import { resolvePortalRoute } from '@/features/auth/membershipUtils';
+import { FloatingAIAssistant } from '@/features/chat/components/FloatingAIAssistant';
 import { useDocumentMeta } from '@/utils/useDocumentMeta';
 import { PUBLIC_NAV_LINKS } from './navigation';
 import { PublicFooter } from './PublicFooter';
@@ -37,7 +38,7 @@ export function PublicLayout() {
   const { pathname } = useLocation();
   useDocumentMeta(pathname);
 
-  const { user, isAuthenticated } = useAuth();
+  const { user, authStatus, isAuthenticated, refreshUser } = useAuth();
   const portalRoute = resolvePortalRoute(user);
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -186,7 +187,7 @@ export function PublicLayout() {
           ref={mainContentRef}
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
         >
           <Suspense fallback={<LoadingIndicator variant="panel" label="Loading page..." />}>
             <Outlet />
@@ -194,6 +195,7 @@ export function PublicLayout() {
         </main>
 
         <PublicFooter />
+        <FloatingAIAssistant />
       </div>
 
       {isMobileNavOpen && (
@@ -201,7 +203,7 @@ export function PublicLayout() {
           <div
             aria-hidden="true"
             onClick={dismissMobileNav}
-            className="fixed inset-0 bg-primary-strong/25 backdrop-blur-xs"
+            className="fixed inset-0 bg-foreground/30"
           />
           <div
             ref={drawerRef}
@@ -218,10 +220,10 @@ export function PublicLayout() {
                 onClick={handleMobileNavigate}
                 className="flex items-center gap-2 text-foreground"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-primary text-white">
+                  <GraduationCap className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 </span>
-                <span className="text-sm font-bold">College Enquiry</span>
+                <span className="text-[15px] font-semibold">College Enquiry</span>
               </Link>
               <Button
                 ref={closeButtonRef}
@@ -245,8 +247,8 @@ export function PublicLayout() {
                   className={({ isActive }) =>
                     `flex min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-primary text-primary-foreground shadow-xs'
-                        : 'text-muted-foreground hover:bg-primary-tint/70 hover:text-primary-strong'
+                        ? 'bg-primary-tint text-primary-strong'
+                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                     }`
                   }
                 >
@@ -267,7 +269,7 @@ export function PublicLayout() {
                   >
                     Go to Portal
                   </Link>
-                ) : (
+                ) : authStatus === 'unauthenticated' ? (
                   <>
                     <Link
                       to="/login"
@@ -292,6 +294,21 @@ export function PublicLayout() {
                       Get Started
                     </Link>
                   </>
+                ) : authStatus === 'unavailable' ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-center"
+                    onClick={() => {
+                      void refreshUser();
+                    }}
+                  >
+                    Retry session check
+                  </Button>
+                ) : (
+                  <span role="status" className="block px-3 py-2 text-center text-sm">
+                    Checking session…
+                  </span>
                 )}
               </div>
             </nav>

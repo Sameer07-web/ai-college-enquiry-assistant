@@ -1,8 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { AuthUser, LoginPayload, RegisterPayload } from '@/services/api/authApi';
 
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unavailable';
+
 export interface AuthContextValue {
   user: AuthUser | null;
+  authStatus: AuthStatus;
+  authError: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   hasProvider: boolean;
@@ -14,6 +18,8 @@ export interface AuthContextValue {
 
 const defaultAuthContext: AuthContextValue = {
   user: null,
+  authStatus: 'unauthenticated',
+  authError: null,
   isAuthenticated: false,
   isLoading: false,
   hasProvider: false,

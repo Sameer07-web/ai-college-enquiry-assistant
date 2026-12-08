@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, GraduationCap, Mail } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { LoadingIndicator } from '@/components/feedback/LoadingIndicator';
 import { Button } from '@/components/ui/Button';
@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { ApiClientError } from '@/services/api/apiErrors';
 import { resendVerificationEmail, verifyEmail } from '@/services/api/authApi';
+import { cleanAuthTokenUrl, extractAuthTokenFromFragment } from '../authTokenUrl';
 
 const tokenSchema = z.object({
   token: z.string().trim().min(16, 'Enter the verification token from your email').max(128),
@@ -21,21 +22,9 @@ const resendSchema = z.object({
   email: z.string().trim().pipe(z.email('Enter a valid email address')),
 });
 
-function extractTokenFromUrl(hash: string, searchParams: URLSearchParams): string {
-  if (hash && hash.includes('token=')) {
-    const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
-    const hashToken = hashParams.get('token');
-    if (hashToken) {
-      return hashToken.trim();
-    }
-  }
-  return (searchParams.get('token') ?? '').trim();
-}
-
 export function VerifyEmailPage() {
   const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const initialToken = extractTokenFromUrl(location.hash, searchParams);
+  const initialToken = extractAuthTokenFromFragment(location.hash);
   const autoTriggeredRef = useRef(false);
 
   const [verified, setVerified] = useState(false);
@@ -56,11 +45,12 @@ export function VerifyEmailPage() {
     },
   });
 
-  useEffect(() => {
-    if (location.hash && location.hash.includes('token=')) {
-      window.history.replaceState(null, '', location.pathname);
+  useLayoutEffect(() => {
+    const cleanedUrl = cleanAuthTokenUrl(location.pathname, location.search, location.hash);
+    if (cleanedUrl !== null) {
+      window.history.replaceState(window.history.state, '', cleanedUrl);
     }
-  }, [location.hash, location.pathname]);
+  }, [location.hash, location.pathname, location.search]);
 
   useEffect(() => {
     if (initialToken.length >= 16 && !autoTriggeredRef.current) {
@@ -82,10 +72,12 @@ export function VerifyEmailPage() {
     <div className="mx-auto max-w-md space-y-5 py-4 sm:py-8">
       <Card className="p-6 sm:p-8">
         <div className="mb-5 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Verify Your Email</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Verify your email
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Confirm your email address using the link or token sent after registration.
           </p>

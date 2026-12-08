@@ -29,3 +29,9 @@ app:
   rag:
     provider: ${AI_PROVIDER:local}
     strict-config-validation: false
+
+management:
+  health:
+    mail:
+      # Mail delivery is disabled in local profile (app.mail.enabled=false -> NoOpTransactionalEmailService).
+      enabled: false

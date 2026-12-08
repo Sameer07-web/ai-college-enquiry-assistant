@@ -109,8 +109,10 @@ export function TrackEnquiryPage() {
         title="Track Your Enquiry"
         description="Look up the status of a submitted enquiry using your enquiry UUID, college identifier, and private tracking token."
         actions={
-          <Badge variant="warning" size="md">
-            Pending Backend Security Endpoint
+          <Badge variant={SECURE_TRACKING_BACKEND_READY ? 'success' : 'warning'} size="md">
+            {SECURE_TRACKING_BACKEND_READY
+              ? 'Private token verification'
+              : 'Secure lookup unavailable'}
           </Badge>
         }
       />
@@ -121,20 +123,15 @@ export function TrackEnquiryPage() {
             <div className="flex items-center gap-2 text-amber-700">
               <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
               <CardTitle className="text-foreground">
-                Public Tracking Paused Pending Backend Token Verification
+                Secure Public Tracking Is Temporarily Unavailable
               </CardTitle>
             </div>
             <CardDescription>
-              To protect student privacy, public enquiry tracking is intentionally disconnected from
-              the unauthenticated{' '}
-              <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">
-                GET /api/v1/enquiries/{'{id}'}
-              </code>{' '}
-              endpoint. Live lookup will activate once the backend implements token-verified{' '}
+              To protect student privacy, public enquiry tracking requires token-verified{' '}
               <code className="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground">
                 POST /api/v1/enquiries/track
-              </code>{' '}
-              (256-bit opaque tracking token).
+              </code>
+              . Please try again later.
             </CardDescription>
           </CardHeader>
           {(rawEnquiryId || rawCollegeId) && (
@@ -142,8 +139,7 @@ export function TrackEnquiryPage() {
               <div className="rounded-lg border border-border bg-surface p-4 text-sm">
                 <p className="font-medium text-foreground">Saved Enquiry Reference</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Keep this identifier for when token-verified tracking or student portal sign-in is
-                  enabled:
+                  Keep this identifier with the private tracking token sent to your email:
                 </p>
                 <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                   {rawEnquiryId ? (

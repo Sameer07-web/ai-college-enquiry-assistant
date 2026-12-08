@@ -68,36 +68,28 @@ export function EnquiryTrackingResult({ enquiry, onTrackAnother }: EnquiryTracki
       <CardContent className="space-y-4 pt-5">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Enquiry Identifier
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Enquiry Identifier</dt>
             <dd className="mt-1 break-all font-mono text-sm font-semibold text-foreground">
               {displayValue(enquiry.enquiryId)}
             </dd>
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              College Identifier
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">College Identifier</dt>
             <dd className="mt-1 font-mono text-sm font-semibold text-foreground">
               {displayValue(enquiry.collegeId)}
             </dd>
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Category
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Category</dt>
             <dd className="mt-1 text-sm font-semibold text-foreground">
               {displayValue(enquiry.category)}
             </dd>
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Submitted At
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Submitted At</dt>
             <dd className="mt-1 text-sm text-foreground">{formatTimestamp(enquiry.receivedAt)}</dd>
           </div>
         </dl>

@@ -101,16 +101,12 @@ function MobileComparisonCard({ item }: { item: PublicCollegeComparisonItem }) {
       </dl>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Courses Highlights
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Courses Highlights</p>
         <HighlightList docs={item.coursesHighlights} emptyLabel="Not published yet" />
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Fees Highlights
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Fees Highlights</p>
         <HighlightList docs={item.feesHighlights} emptyLabel="Not published yet" />
       </div>
 
@@ -289,7 +285,7 @@ export function CollegeComparePage() {
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="border-b border-border bg-surface-subtle">
                   <tr>
-                    <th className="w-48 px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <th className="w-48 px-4 py-3.5 text-xs font-semibold text-muted-foreground">
                       Attribute
                     </th>
                     {comparedItems.map((item) => (

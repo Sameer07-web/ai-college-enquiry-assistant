@@ -46,10 +46,10 @@ export function ForgotPasswordPage() {
     <div className="mx-auto max-w-md py-4 sm:py-8">
       <Card className="p-6 sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Forgot Password</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Forgot password</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Enter your account email to receive password reset instructions.
           </p>

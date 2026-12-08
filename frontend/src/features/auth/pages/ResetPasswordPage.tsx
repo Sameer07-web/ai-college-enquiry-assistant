@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Eye, EyeOff, GraduationCap } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { ApiClientError } from '@/services/api/apiErrors';
 import { resetPassword } from '@/services/api/authApi';
+import { cleanAuthTokenUrl, extractAuthTokenFromFragment } from '../authTokenUrl';
 
 const resetSchema = z
   .object({
@@ -30,30 +31,19 @@ const resetSchema = z
 
 type ResetFormValues = z.infer<typeof resetSchema>;
 
-function extractTokenFromUrl(hash: string, searchParams: URLSearchParams): string {
-  if (hash && hash.includes('token=')) {
-    const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
-    const hashToken = hashParams.get('token');
-    if (hashToken) {
-      return hashToken.trim();
-    }
-  }
-  return (searchParams.get('token') ?? '').trim();
-}
-
 export function ResetPasswordPage() {
   const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const initialToken = extractTokenFromUrl(location.hash, searchParams);
+  const initialToken = extractAuthTokenFromFragment(location.hash);
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [succeeded, setSucceeded] = useState(false);
 
-  useEffect(() => {
-    if (location.hash && location.hash.includes('token=')) {
-      window.history.replaceState(null, '', location.pathname);
+  useLayoutEffect(() => {
+    const cleanedUrl = cleanAuthTokenUrl(location.pathname, location.search, location.hash);
+    if (cleanedUrl !== null) {
+      window.history.replaceState(window.history.state, '', cleanedUrl);
     }
-  }, [location.hash, location.pathname]);
+  }, [location.hash, location.pathname, location.search]);
 
   const {
     register,
@@ -86,10 +76,12 @@ export function ResetPasswordPage() {
     <div className="mx-auto max-w-md py-4 sm:py-8">
       <Card className="p-6 sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Set New Password</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Set new password
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Choose a strong password for your account or complete your staff invitation.
           </p>

@@ -70,8 +70,18 @@ describe('API Client and Integration', () => {
   it('serializes enquiry submission payload accurately without X-College-Id header', async () => {
     let capturedBody: unknown = null;
     let capturedTenantHeader: string | null = 'unexpected';
+    let csrfInitialized = false;
 
     server.use(
+      http.get('/api/v1/auth/csrf', () => {
+        csrfInitialized = true;
+        return HttpResponse.json({
+          success: true,
+          message: 'CSRF token initialized',
+          data: null,
+          timestamp: '2026-12-01T10:00:00Z',
+        });
+      }),
       http.post('/api/v1/enquiries', async ({ request }) => {
         capturedTenantHeader = request.headers.get(TENANT_HEADER);
         capturedBody = await request.json();
@@ -97,32 +107,68 @@ describe('API Client and Integration', () => {
 
     const result = await submitEnquiry(payload);
 
+    expect(csrfInitialized).toBe(true);
     expect(capturedTenantHeader).toBeNull();
     expect(capturedBody).toEqual(payload);
     expect(result).toEqual(mockEnquiryResponse);
   });
 
-  it('fails closed in trackEnquiryWithToken without calling backend while SECURE_TRACKING_BACKEND_READY is false', async () => {
-    let networkCalled = false;
+  it('uses the privacy-safe tracking endpoint after initializing CSRF and sends the token only in the POST body', async () => {
+    let csrfInitialized = false;
+    let capturedUrl = '';
+    let capturedBody: unknown;
     server.use(
-      http.post('/api/v1/enquiries/track', () => {
-        networkCalled = true;
-        return HttpResponse.json({}, { status: 200 });
+      http.get('/api/v1/auth/csrf', () => {
+        csrfInitialized = true;
+        return HttpResponse.json({
+          success: true,
+          message: 'CSRF token initialized',
+          data: null,
+          timestamp: '2026-12-01T10:00:00Z',
+        });
+      }),
+      http.post('/api/v1/enquiries/track', async ({ request }) => {
+        capturedUrl = request.url;
+        capturedBody = await request.json();
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            enquiryId: mockEnquiryResponse.enquiryId,
+            collegeId: 'mit-coe',
+            category: 'ADMISSIONS',
+            status: 'RECEIVED',
+            receivedAt: '2026-12-01T10:00:00Z',
+            lastUpdatedAt: '2026-12-01T10:00:00Z',
+          },
+          timestamp: '2026-12-01T10:00:00Z',
+        });
       }),
     );
 
-    expect(SECURE_TRACKING_BACKEND_READY).toBe(false);
-    await expect(
-      trackEnquiryWithToken({
-        enquiryId: '6c3a697e-884f-4a9a-96a0-562c2216216e',
-        collegeId: 'mit-coe',
-        trackingToken: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1s',
-      }),
-    ).rejects.toMatchObject({
-      name: 'ApiClientError',
-      status: 501,
+    const trackingRequest = {
+      enquiryId: mockEnquiryResponse.enquiryId,
+      collegeId: 'MIT-COE',
+      trackingToken: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1s',
+    };
+    const result = await trackEnquiryWithToken(trackingRequest);
+
+    expect(SECURE_TRACKING_BACKEND_READY).toBe(true);
+    expect(csrfInitialized).toBe(true);
+    expect(capturedUrl).toContain('/api/v1/enquiries/track');
+    expect(new URL(capturedUrl).search).toBe('');
+    expect(capturedBody).toEqual({
+      ...trackingRequest,
+      collegeId: 'mit-coe',
     });
-    expect(networkCalled).toBe(false);
+    expect(result).toEqual({
+      enquiryId: mockEnquiryResponse.enquiryId,
+      collegeId: 'mit-coe',
+      category: 'ADMISSIONS',
+      status: 'RECEIVED',
+      receivedAt: '2026-12-01T10:00:00Z',
+      lastUpdatedAt: '2026-12-01T10:00:00Z',
+    });
   });
 
   it('normalizes backend validation errors, HTTP errors, timeouts, and network failures', async () => {

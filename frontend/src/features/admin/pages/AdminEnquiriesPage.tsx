@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingIndicator } from '@/components/feedback/LoadingIndicator';
@@ -58,6 +59,7 @@ export function AdminEnquiriesPage({
 }: AdminEnquiriesPageProps = {}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const eligibleMemberships = getEligibleAdminMemberships(user);
   const [selectedCollegeId, setSelectedCollegeId] = useState('');
   const activeMembership = resolvePrimaryAdminMembership(user, { selectedCollegeId });
@@ -69,7 +71,16 @@ export function AdminEnquiriesPage({
   const [categoryFilter, setCategoryFilter] = useState('');
   const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [page, setPage] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = searchParams.get('enquiryId');
+  const setSelectedId = (enquiryId: string | null) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (enquiryId) {
+      nextParams.set('enquiryId', enquiryId);
+    } else {
+      nextParams.delete('enquiryId');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
   const [replyType, setReplyType] = useState<'PUBLIC' | 'INTERNAL_NOTE'>('PUBLIC');
   const [replyBody, setReplyBody] = useState('');
   const [replyError, setReplyError] = useState<string | null>(null);
@@ -387,7 +398,7 @@ export function AdminEnquiriesPage({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                            <span className="text-[11px] font-semibold text-primary">
                               {item.category}
                             </span>
                             <p className="mt-0.5 line-clamp-2 text-sm font-medium text-foreground">
@@ -424,7 +435,7 @@ export function AdminEnquiriesPage({
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border bg-surface-subtle/80 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <thead className="border-b border-border bg-surface-subtle/80 text-xs font-semibold text-muted-foreground">
                       <tr>
                         <th className="px-4 py-3">Subject</th>
                         <th className="px-4 py-3">Student</th>
@@ -448,7 +459,7 @@ export function AdminEnquiriesPage({
                               <p className="line-clamp-2 font-medium text-foreground">
                                 {item.question}
                               </p>
-                              <span className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wide text-primary">
+                              <span className="mt-1 inline-block text-[11px] font-semibold text-primary">
                                 {item.category}
                               </span>
                             </td>
@@ -640,7 +651,7 @@ export function AdminEnquiriesPage({
                   </div>
 
                   <div className="space-y-2.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <h3 className="text-xs font-semibold text-muted-foreground">
                       Conversation &amp; Internal Notes
                     </h3>
                     {detailQuery.data.responses.length === 0 ? (

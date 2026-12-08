@@ -1,5 +1,6 @@
 package com.college.enquiry.repository;
 
+import com.college.enquiry.entity.PlatformRole;
 import com.college.enquiry.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -16,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailNormalized(String emailNormalized);
 
     boolean existsByEmailNormalized(String emailNormalized);
+
+    boolean existsByPlatformRole(PlatformRole platformRole);
 
     Optional<User> findByUserId(String userId);
 

@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/utils/cn';
 
 export interface LoadingIndicatorProps {
@@ -36,9 +37,9 @@ export function LoadingIndicator({
           <span className="text-sm font-medium">{label}</span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
+          <Skeleton className="h-16 rounded-lg" />
+          <Skeleton className="h-16 rounded-lg" />
+          <Skeleton className="h-16 rounded-lg" />
         </div>
       </section>
     );

@@ -2,7 +2,6 @@ import { ArrowRight, GraduationCap, Menu } from 'lucide-react';
 import { type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@/components/ui/Button';
-import { buttonVariants } from '@/components/ui/buttonVariants';
 import { resolvePortalRoute } from '@/features/auth/membershipUtils';
 import { useAuth } from '@/features/auth/useAuth';
 
@@ -20,13 +19,13 @@ export function PublicHeader({
   menuButtonRef,
 }: PublicHeaderProps) {
   const { pathname } = useLocation();
-  const { user, isAuthenticated } = useAuth();
+  const { user, authStatus, isAuthenticated, refreshUser } = useAuth();
   const portalRoute = resolvePortalRoute(user);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-xs">
+      <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2">
           <Button
             ref={menuButtonRef}
             variant="ghost"
@@ -35,26 +34,21 @@ export function PublicHeader({
             aria-label="Open navigation menu"
             aria-expanded={isMobileNavOpen}
             aria-controls="public-mobile-drawer"
-            className="h-10 w-10 lg:hidden"
+            className="h-9 w-9 shrink-0 rounded-[10px] text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
+            <Menu className="h-4.5 w-4.5" strokeWidth={1.5} aria-hidden="true" />
           </Button>
 
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2.5 rounded-xl py-1 text-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex items-center gap-2.5 rounded-[10px] py-1 text-foreground transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
-              <GraduationCap className="h-4.5 w-4.5" aria-hidden="true" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary text-white">
+              <GraduationCap className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold tracking-tight text-foreground">
-                College Enquiry
-              </p>
-              <p className="hidden truncate text-[11px] font-medium text-muted-foreground sm:block">
-                Assistant Platform
-              </p>
-            </div>
+            <span className="text-[15px] font-semibold tracking-tight whitespace-nowrap text-foreground">
+              College Enquiry
+            </span>
           </Link>
         </div>
 
@@ -72,8 +66,8 @@ export function PublicHeader({
                     : isActive;
                 return `rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   active
-                    ? 'bg-primary-tint font-semibold text-primary-strong'
-                    : 'text-muted-foreground hover:bg-primary-tint/60 hover:text-primary-strong'
+                    ? 'bg-secondary text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`;
               }}
             >
@@ -82,28 +76,45 @@ export function PublicHeader({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-3">
           {isAuthenticated ? (
-            <Link to={portalRoute} className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+            <Link
+              to={portalRoute}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
+            >
               <span>Go to Portal</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </Link>
-          ) : (
+          ) : authStatus === 'unauthenticated' ? (
             <>
               <Link
                 to="/login"
-                className={buttonVariants({
-                  variant: 'ghost',
-                  size: 'sm',
-                  className: 'hidden sm:inline-flex',
-                })}
+                className="hidden rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
               >
                 Sign In
               </Link>
-              <Link to="/register" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+              <Link
+                to="/register"
+                className="inline-flex h-9 items-center rounded-[10px] bg-primary px-3.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
+              >
                 Get Started
               </Link>
             </>
+          ) : authStatus === 'unavailable' ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refreshUser();
+              }}
+            >
+              Retry session check
+            </Button>
+          ) : (
+            <span role="status" className="text-xs text-muted-foreground">
+              Checking session…
+            </span>
           )}
         </div>
       </div>

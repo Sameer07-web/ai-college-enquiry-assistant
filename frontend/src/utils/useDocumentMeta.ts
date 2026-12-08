@@ -103,6 +103,108 @@ const ROUTE_META_MAP: Array<{ match: (pathname: string) => boolean; meta: PageMe
         'Read the institutional and student terms governing AI College Enquiry Assistant usage.',
     },
   },
+  {
+    match: (p) => p === '/student/dashboard',
+    meta: {
+      title: 'Student Dashboard — AI College Enquiry Assistant',
+      description:
+        'View your admissions enquiries, official replies, saved colleges, and AI conversation activity.',
+    },
+  },
+  {
+    match: (p) => p === '/student/enquiries',
+    meta: {
+      title: 'My Enquiries — AI College Enquiry Assistant',
+      description:
+        'Track submitted college enquiries, filter statuses, and read official admissions replies.',
+    },
+  },
+  {
+    match: (p) => p === '/student/saved-colleges',
+    meta: {
+      title: 'Saved Colleges — AI College Enquiry Assistant',
+      description:
+        'Manage bookmarked colleges, review institutional profiles, and launch side-by-side comparisons.',
+    },
+  },
+  {
+    match: (p) => p === '/student/documents',
+    meta: {
+      title: 'Personal Vault — AI College Enquiry Assistant',
+      description:
+        'Store personal admissions PDFs securely in your private account-only document vault.',
+    },
+  },
+  {
+    match: (p) => p === '/student/profile',
+    meta: {
+      title: 'Academic Profile — AI College Enquiry Assistant',
+      description:
+        'Manage your contact details and academic credentials for prospective college admissions.',
+    },
+  },
+  {
+    match: (p) => p === '/student/settings',
+    meta: {
+      title: 'Account Settings — AI College Enquiry Assistant',
+      description:
+        'Manage password, two-factor authentication, active sessions, notifications, and data export.',
+    },
+  },
+  {
+    match: (p) => p === '/chat',
+    meta: {
+      title: 'AI Assistant — AI College Enquiry Assistant',
+      description:
+        'Ask document-cited questions across verified college admissions and prospectus knowledge bases.',
+    },
+  },
+  {
+    match: (p) => p === '/student/chat-history',
+    meta: {
+      title: 'AI Chat History — AI College Enquiry Assistant',
+      description:
+        'Review previous AI assistant conversations, inspect citations, or continue a session.',
+    },
+  },
+  {
+    match: (p) => p === '/enquiries/new',
+    meta: {
+      title: 'New Enquiry — AI College Enquiry Assistant',
+      description: 'Submit a structured enquiry directly to an approved college admissions team.',
+    },
+  },
+  {
+    match: (p) => p === '/enquiries/track',
+    meta: {
+      title: 'Enquiry Tracking — AI College Enquiry Assistant',
+      description:
+        'Look up the current status of a previously submitted college admissions enquiry.',
+    },
+  },
+  {
+    match: (p) => p === '/health',
+    meta: {
+      title: 'Backend Health — AI College Enquiry Assistant',
+      description: 'Inspect platform connectivity and backend health status.',
+    },
+  },
+  {
+    match: (p) => p.startsWith('/admin/'),
+    meta: {
+      title: 'College Admin Workspace — AI College Enquiry Assistant',
+      description:
+        'Manage college enquiries, indexed documents, staff memberships, and AI settings.',
+    },
+  },
+  {
+    match: (p) => p === '/platform' || p.startsWith('/platform/'),
+    meta: {
+      title: 'Platform Console — AI College Enquiry Assistant',
+      description:
+        'Govern participating institutions, subscriptions, and RAG evaluation benchmarks.',
+    },
+  },
 ];
 
 export function useDocumentMeta(pathname: string) {

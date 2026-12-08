@@ -123,23 +123,17 @@ export function HealthPage() {
 
             <dl className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-xl border border-border bg-surface-subtle p-4">
-                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Connection Status
-                </dt>
+                <dt className="text-xs font-medium text-muted-foreground">Connection Status</dt>
                 <dd className="mt-1 text-base font-semibold text-foreground">{data.status}</dd>
               </div>
 
               <div className="rounded-xl border border-border bg-surface-subtle p-4">
-                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Service Name
-                </dt>
+                <dt className="text-xs font-medium text-muted-foreground">Service Name</dt>
                 <dd className="mt-1 text-base font-semibold text-foreground">{data.service}</dd>
               </div>
 
               <div className="rounded-xl border border-border bg-surface-subtle p-4">
-                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Service Version
-                </dt>
+                <dt className="text-xs font-medium text-muted-foreground">Service Version</dt>
                 <dd className="mt-1 font-mono text-base font-semibold text-foreground">
                   {data.version}
                 </dd>

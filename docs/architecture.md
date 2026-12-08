@@ -2,7 +2,7 @@
 
 ## Components
 - **Frontend:** React + TypeScript.
-- **API:** Java 21 and Spring Boot modular monolith.
+- **API:** Java 25 (LTS) and Spring Boot modular monolith.
 - **Relational store:** MySQL for users, memberships, document metadata, chunks, conversations, messages, citations and feedback.
 - **Vector store:** Qdrant for embeddings and searchable payload metadata.
 - **File storage:** controlled storage for original uploaded files.

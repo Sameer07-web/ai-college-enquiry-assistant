@@ -303,7 +303,7 @@ export function AdminSettingsPage() {
               </Badge>
             </div>
             <div className="space-y-3 rounded-2xl border border-primary-tint-border bg-primary-tint/35 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                 <Bot className="h-4 w-4" aria-hidden="true" />
                 <span>{savedData.assistantName}</span>
               </div>

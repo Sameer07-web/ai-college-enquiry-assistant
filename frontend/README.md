@@ -1,10 +1,10 @@
 # Frontend — AI College Enquiry Assistant
 
-React + TypeScript + Vite web application for the **AI College Enquiry Assistant** (Milestone F2: Application Shell & Design System).
+React + TypeScript + Vite web application for the multi-tenant **AI College Enquiry Assistant**.
 
 ## Project Overview
 
-This frontend serves a multi-college, Retrieval-Augmented Generation (RAG) enquiry platform where students ask questions grounded in approved institutional documents and administrators manage college documents. Milestone F1 established the core client architecture, strict TypeScript tooling, centralized HTTP layer, and isolated test harness; Milestone F2 adds the centralized design system and responsive enterprise SaaS application shell.
+The frontend provides public college discovery and enquiry workflows, authenticated student experiences, college administration, and Platform Super Admin governance. It consumes the Spring Boot API through typed service modules, uses cookie-backed sessions and CSRF protection, and renders RAG answers with citations where available.
 
 ## Technology Stack
 
@@ -76,21 +76,15 @@ Run all commands from `frontend/`:
   npm run test:run
   ```
 
-## Current Implemented Features (Milestones F1–F2)
+## Implemented frontend coverage
 
-- **Design System (`src/styles/index.css`, `src/components/`):** Semantic CSS custom property tokens and reusable accessible UI/feedback components (`Button`, `Input`, `Textarea`, `Card`, `Badge`, `Avatar`, `Separator`, `LoadingIndicator`, `EmptyState`, `ErrorState`, `PageHeader`).
-- **Application Shell (`src/layouts/`):** Responsive SaaS shell (`RootLayout`, `AppSidebar`, `AppHeader`) with desktop sidebar, mobile navigation drawer (`Escape` + focus return), breadcrumb context, skip link, and non-auth header placeholders.
-- **Routing & Pages (`src/app/`):** Error boundary (`ErrorBoundary` with generic error fallback and page reload), `/` product overview page, `/health` backend connectivity page (`UP`/`DOWN`/error/retry states), and `*` 404 fallback route.
-- **Centralized HTTP Client (`src/services/api/httpClient.ts`):** Single Axios instance configured via `VITE_API_BASE_URL`, 15s timeout, `ApiResponse<T>` unwrapping, and normalized error handling (`ApiClientError` preserving `ValidationErrorDetail[]`).
-- **Typed Backend Integrations:**
-  - `GET /api/v1/health` (`getBackendHealth`) returning raw `HealthResponse`.
-  - `POST /api/v1/enquiries` (`submitEnquiry`) and `GET /api/v1/enquiries/{id}` (`getEnquiryById` with explicit `X-College-Id` parameter).
-- **Enquiry Validation & Query Hooks:** Zod schemas (`enquiryRequestSchema`) and TanStack Query hooks (`useEnquiryQuery`, `useSubmitEnquiryMutation`).
-- **Automated Test Suite:** 26 Vitest + React Testing Library + MSW tests across 4 test files covering design system components, application shell & accessible modal drawer, routing, health states (`UP`, `DOWN`, and network/HTTP errors), error boundary recovery, error normalization, payload serialization, and explicit `X-College-Id` handling. _(MSW tests validate client behavior against mocked responses, not live Spring Boot/MySQL persistence.)_
+- **Public experience:** Landing/about/help/contact/legal/health pages, active college directory, college detail and comparison, public enquiry submission, and private-token enquiry tracking.
+- **Authentication and account security:** Registration, login, email verification, password recovery/change, MFA enrollment/verification, active-session listing and revocation.
+- **Student portal:** Dashboard, profile, enquiries, saved colleges, document upload/download/delete, data export, notification center/preferences, AI chat, answer feedback and conversation history.
+- **College administration:** Enquiry queues, search/filter/detail, assignment, status updates and public/internal responses; document upload/reprocess/download/delete; staff membership management; analytics/export; audit and support views; subscription/permissions views; chat logs; AI persona and retrieval settings.
+- **Platform administration:** Dashboard/analytics, college onboarding and lifecycle, subscription plans, user status, college-admin assignment, support tickets, audit logs and RAG evaluation.
+- **Shared UX:** Responsive shell and mobile navigation, role-aware client routes, breadcrumbs, skip navigation, reusable controls, loading/empty/error states and notification menu.
+- **API architecture:** Central Axios client with cookie credentials, CSRF header configuration, 15-second timeout, typed `ApiResponse<T>` handling and normalized errors. Mutations initialize CSRF where required.
+- **Validation:** TypeScript strict-mode checks, ESLint, Vitest/Testing Library/MSW and Vite production build. Mock-backed tests do not establish live API, database or browser E2E behavior.
 
-## Deliberately Deferred to Later Milestones
-
-- **Authentication & Authorization (F3):** Login, registration, password reset, session/token handling, and role-based route protection (pending backend Spring Security).
-- **Student Dashboard & Authorized College Switching (F4):** College switcher backed by server-verified membership APIs.
-- **AI Chat & Citations (F5–F6):** Conversational RAG interface, conversation history, citation drawers with document names/page numbers, insufficient-evidence fallbacks, and answer feedback.
-- **Admin Dashboard & Document Management (F7–F8):** PDF upload, processing status polling, college/user management, and usage analytics.
+For the route/API inventory, verified gaps and prioritized follow-up, see [the frontend audit](../docs/frontend/FRONTEND_AUDIT.md) and [completion roadmap](../docs/frontend/FRONTEND_COMPLETION_ROADMAP.md). Product-wide visual and accessibility conventions are in [UI_UX_DESIGN_STANDARD.md](../docs/frontend/UI_UX_DESIGN_STANDARD.md).

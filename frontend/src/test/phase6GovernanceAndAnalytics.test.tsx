@@ -130,6 +130,17 @@ describe('Phase 6 Platform Governance, Analytics, MFA & Compliance', () => {
     const colleges = [
       { collegeId: 'pune-inst', name: 'Pune Institute', status: 'PENDING_APPROVAL' },
     ];
+    const users = [
+      {
+        userId: 'user-target-1',
+        fullName: 'College Operator',
+        email: 'operator@example.edu',
+        platformRole: 'USER',
+        enabled: true,
+        emailVerified: true,
+        createdAt: '2026-11-30T09:00:00Z',
+      },
+    ];
 
     server.use(
       http.get('/api/v1/platform/dashboard', () =>
@@ -191,10 +202,36 @@ describe('Phase 6 Platform Governance, Analytics, MFA & Compliance', () => {
         HttpResponse.json({
           success: true,
           message: 'OK',
-          data: [],
+          data: users,
           timestamp: new Date().toISOString(),
         }),
       ),
+      http.patch('/api/v1/platform/colleges/pune-inst/status', async ({ request }) => {
+        const body = (await request.json()) as { status: string };
+        const college = colleges[0];
+        if (college) {
+          college.status = body.status;
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'Updated',
+          data: college ?? null,
+          timestamp: new Date().toISOString(),
+        });
+      }),
+      http.patch('/api/v1/platform/users/user-target-1/status', async ({ request }) => {
+        const body = (await request.json()) as { enabled: boolean };
+        const account = users[0];
+        if (account) {
+          account.enabled = body.enabled;
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'Updated',
+          data: account ?? null,
+          timestamp: new Date().toISOString(),
+        });
+      }),
       http.get('/api/v1/platform/support-tickets', () =>
         HttpResponse.json({
           success: true,
@@ -223,7 +260,18 @@ describe('Phase 6 Platform Governance, Analytics, MFA & Compliance', () => {
             totalAbstainedQueries: 1,
             collegesByStatus: [],
             enquiriesByStatus: [],
-            tenantBreakdown: [],
+            tenantBreakdown: [
+              {
+                collegeId: 'pune-inst',
+                collegeName: 'Pune Institute',
+                status: 'ACTIVE',
+                planCode: 'FREE',
+                totalEnquiries: 12,
+                totalDocuments: 2,
+                totalAiQueries: 8,
+                storageBytes: 1048576,
+              },
+            ],
           },
           timestamp: new Date().toISOString(),
         }),
@@ -234,10 +282,36 @@ describe('Phase 6 Platform Governance, Analytics, MFA & Compliance', () => {
     expect(
       await screen.findByRole('heading', { name: /Platform Super Admin Console/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/Pune Institute/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('progressbar', { name: 'Pune Institute documents quota usage' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('progressbar', { name: 'Pune Institute documents quota usage' }),
+    ).toHaveAttribute('aria-valuenow', '40');
+    expect(
+      screen.getByRole('progressbar', { name: 'Pune Institute storage quota usage' }),
+    ).toHaveAttribute('aria-valuenow', '4');
 
     await user.click(screen.getByRole('button', { name: /Approve/i }));
     expect(await screen.findByText(/Approved onboarding for Pune Institute/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Suspend' }));
+    expect(
+      screen.getByRole('group', { name: 'Confirm suspending Pune Institute' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'Confirm suspending Pune Institute' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Suspend' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm suspension' }));
+    expect(await screen.findByText(/status to SUSPENDED/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Disable' }));
+    expect(
+      screen.getByRole('group', { name: 'Confirm disabling College Operator' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirm disable' }));
+    expect(await screen.findByText(/operator@example.edu is now DISABLED/i)).toBeInTheDocument();
   });
 
   it('renders College Admin analytics, quota status, support tickets, and role permissions (/admin/analytics)', async () => {
@@ -483,7 +557,7 @@ describe('Phase 6 Platform Governance, Analytics, MFA & Compliance', () => {
     expect(
       await screen.findByRole('heading', { name: /Account Settings & Security/i }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Set Up Authenticator App/i }));
+    await user.click(await screen.findByRole('button', { name: /Set Up Authenticator App/i }));
     expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
     await user.type(screen.getByLabelText('6-digit verification code'), '123456');
     await user.click(screen.getByRole('button', { name: /Verify & Enable MFA/i }));

@@ -11,7 +11,7 @@ export interface SelectOption {
 }
 
 const sizeClasses: Record<SelectSize, string> = {
-  sm: 'h-8.5 pl-3 pr-8 text-xs',
+  sm: 'h-9 pl-3 pr-8 text-sm',
   md: 'h-10 pl-3.5 pr-9 text-sm',
 };
 

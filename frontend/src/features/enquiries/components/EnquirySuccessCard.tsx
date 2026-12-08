@@ -49,8 +49,9 @@ export function EnquirySuccessCard({ enquiry, onSubmitAnother }: EnquirySuccessC
           </Badge>
         </div>
         <CardDescription>
-          Your enquiry has been recorded. Save your enquiry identifier below to check its status
-          later.
+          {isAuthenticated
+            ? 'Your enquiry has been recorded. You can follow its progress in your student portal.'
+            : 'Your enquiry has been recorded. Save the enquiry identifier below and use the private tracking token sent to your email to check its status.'}
         </CardDescription>
       </CardHeader>
 
@@ -59,9 +60,7 @@ export function EnquirySuccessCard({ enquiry, onSubmitAnother }: EnquirySuccessC
       <CardContent className="pt-5">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-surface-subtle p-4 sm:col-span-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Enquiry Identifier
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Enquiry Identifier</dt>
             <dd
               data-testid="submitted-enquiry-id"
               className="mt-1 break-all font-mono text-sm font-semibold text-foreground"
@@ -71,25 +70,19 @@ export function EnquirySuccessCard({ enquiry, onSubmitAnother }: EnquirySuccessC
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              College Identifier
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">College Identifier</dt>
             <dd className="mt-1 font-mono text-sm font-semibold text-foreground">
               {enquiry.collegeId}
             </dd>
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Category
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Category</dt>
             <dd className="mt-1 text-sm font-semibold text-foreground">{enquiry.category}</dd>
           </div>
 
           <div className="rounded-xl border border-border bg-surface-subtle p-4 sm:col-span-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Received At
-            </dt>
+            <dt className="text-xs font-medium text-muted-foreground">Received At</dt>
             <dd className="mt-1 text-sm text-foreground">{formatReceivedAt(enquiry.receivedAt)}</dd>
           </div>
         </dl>
@@ -117,7 +110,7 @@ export function EnquirySuccessCard({ enquiry, onSubmitAnother }: EnquirySuccessC
             </Link>
           )}
           <Link to={trackUrl} className={buttonVariants({ variant: 'primary', size: 'md' })}>
-            <span>Track Enquiry</span>
+            <span>{isAuthenticated ? 'Open Enquiry Tracking' : 'Track Enquiry'}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

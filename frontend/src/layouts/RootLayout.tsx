@@ -1,8 +1,10 @@
 import { X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { LoadingIndicator } from '@/components/feedback/LoadingIndicator';
 import { Button } from '@/components/ui/Button';
+import { FloatingAIAssistant } from '@/features/chat/components/FloatingAIAssistant';
+import { useDocumentMeta } from '@/utils/useDocumentMeta';
 import { AppHeader } from './AppHeader';
 import { AppSidebar, SidebarContent } from './AppSidebar';
 
@@ -29,6 +31,9 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 type CloseReason = 'dismiss' | 'navigate' | 'breakpoint' | null;
 
 export function RootLayout() {
+  const { pathname } = useLocation();
+  useDocumentMeta(pathname);
+
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -198,7 +203,7 @@ export function RootLayout() {
             ref={mainContentRef}
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 focus:outline-none sm:px-6 lg:px-8 lg:py-7"
+            className="mx-auto w-full max-w-screen-2xl flex-1 px-4 pt-5 pb-24 focus:outline-none sm:px-6 lg:px-8 lg:pt-7 lg:pb-24"
           >
             <Suspense fallback={<LoadingIndicator variant="panel" label="Loading workspace..." />}>
               <Outlet />
@@ -206,7 +211,7 @@ export function RootLayout() {
           </main>
 
           <footer className="border-t border-border bg-surface/90">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-muted-foreground sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-muted-foreground sm:px-6 lg:px-8">
               <span>AI College Enquiry Assistant · Multi-College Platform</span>
               <div className="flex items-center gap-4">
                 <Link
@@ -221,6 +226,7 @@ export function RootLayout() {
               </div>
             </div>
           </footer>
+          <FloatingAIAssistant />
         </div>
       </div>
 
@@ -229,7 +235,7 @@ export function RootLayout() {
           <div
             aria-hidden="true"
             onClick={dismissMobileNav}
-            className="fixed inset-0 bg-primary-strong/25 backdrop-blur-xs"
+            className="fixed inset-0 bg-foreground/30"
           />
           <div
             ref={drawerRef}

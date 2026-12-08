@@ -2,26 +2,26 @@
 
 :root {
   /* Core surfaces & typography */
-  --color-background: #f7f6fc;
+  --color-background: #f8fafc;
   --color-surface: #ffffff;
-  --color-surface-subtle: #faf9fe;
-  --color-foreground: #14122b;
-  --color-secondary: #f3f1fa;
-  --color-secondary-foreground: #2e2459;
-  --color-muted: #f3f1fa;
-  --color-muted-foreground: #5b5775;
-  --color-border: #e6e3f2;
-  --color-border-strong: #d5cfec;
+  --color-surface-subtle: #fbfafc;
+  --color-foreground: #172033;
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #334155;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
-  /* Brand purple & violet palette */
-  --color-primary: #6d28d9;
-  --color-primary-hover: #5b21b6;
-  --color-primary-strong: #4c1d95;
+  /* Brand indigo & violet palette */
+  --color-primary: #5746e8;
+  --color-primary-hover: #4838d1;
+  --color-primary-strong: #3c2eb8;
   --color-primary-foreground: #ffffff;
   --color-primary-tint: #f3efff;
   --color-primary-tint-border: #ddd6fe;
-  --color-accent: #7c3aed;
-  --color-ring: #7c3aed;
+  --color-accent: #8b5cf6;
+  --color-ring: #5746e8;
 
   /* Semantic status */
   --color-success: #047857;
@@ -41,14 +41,14 @@
   --color-info-border: #bfdbfe;
 
   /* Typography, spacing & elevation */
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --space-page-x: 1rem;
   --space-page-y: 1.5rem;
   --radius-control: 0.625rem;
   --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgba(20, 18, 43, 0.04), 0 8px 24px -14px rgba(91, 33, 182, 0.14);
-  --shadow-primary: 0 4px 12px -2px rgba(109, 40, 217, 0.28);
+  --shadow-card: 0 1px 2px rgba(25, 24, 29, 0.04), 0 8px 24px -14px rgba(25, 24, 29, 0.12);
 }
 
 @theme inline {
@@ -71,13 +71,21 @@
   --color-accent: var(--color-accent);
   --color-ring: var(--color-ring);
   --color-success: var(--color-success);
+  --color-success-surface: var(--color-success-surface);
+  --color-success-border: var(--color-success-border);
   --color-warning: var(--color-warning);
+  --color-warning-surface: var(--color-warning-surface);
+  --color-warning-border: var(--color-warning-border);
   --color-destructive: var(--color-destructive);
+  --color-destructive-surface: var(--color-destructive-surface);
+  --color-destructive-border: var(--color-destructive-border);
   --color-info: var(--color-info);
+  --color-info-surface: var(--color-info-surface);
+  --color-info-border: var(--color-info-border);
+  --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --shadow-card: var(--shadow-card);
-  --shadow-primary: var(--shadow-primary);
 }
 
 @layer base {
@@ -86,5 +94,16 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

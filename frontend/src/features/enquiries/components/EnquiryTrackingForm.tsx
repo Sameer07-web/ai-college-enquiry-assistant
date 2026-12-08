@@ -93,7 +93,7 @@ export function EnquiryTrackingForm({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {!isBackendReady
-            ? 'Lookup is disabled until the backend implements token-verified POST /api/v1/enquiries/track.'
+            ? 'Secure token verification is temporarily unavailable.'
             : isSearching
               ? 'Verifying tracking token and retrieving status...'
               : 'Enter your enquiry UUID, college identifier, and private tracking token.'}

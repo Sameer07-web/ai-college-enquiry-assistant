@@ -162,7 +162,7 @@ describe('Phase 4 Portals, Auth, Triage & Notifications', () => {
     await user.click(screen.getByRole('button', { name: /Sign In/i }));
 
     expect(await screen.findByRole('heading', { name: /Student Dashboard/i })).toBeInTheDocument();
-    expect(screen.getByText('mit-coe · ADMISSIONS')).toBeInTheDocument();
+    expect(await screen.findByText('MIT College of Engineering · ADMISSIONS')).toBeInTheDocument();
 
     const notifButton = screen.getByRole('button', { name: /Notifications/i });
     expect(notifButton).toHaveTextContent('2');

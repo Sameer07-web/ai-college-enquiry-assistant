@@ -21,6 +21,8 @@ spring:
       type: in-memory
       qdrant:
         initialize-schema: false
+  autoconfigure:
+    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
   session:
     store-type: jdbc
     jdbc:

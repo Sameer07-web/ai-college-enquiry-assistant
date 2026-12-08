@@ -80,3 +80,6 @@ export const AdminSettingsPage = lazy(async () => ({
 export const PlatformAdminPage = lazy(async () => ({
   default: (await import('@/features/platform/pages/PlatformAdminPage')).PlatformAdminPage,
 }));
+export const RagEvaluationPage = lazy(async () => ({
+  default: (await import('@/features/platform/pages/RagEvaluationPage')).RagEvaluationPage,
+}));

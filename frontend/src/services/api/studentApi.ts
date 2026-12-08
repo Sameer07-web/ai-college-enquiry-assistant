@@ -223,6 +223,7 @@ export async function uploadStudentDocument(
   file: File,
   title?: string,
   notes?: string,
+  onProgress?: (percent: number) => void,
 ): Promise<StudentDocumentItem> {
   await ensureCsrfToken();
   const formData = new FormData();
@@ -232,7 +233,16 @@ export async function uploadStudentDocument(
   const response = await httpClient.post<ApiResponse<StudentDocumentItem>>(
     '/student/documents',
     formData,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: onProgress
+        ? (event) => {
+            if (event.total && event.total > 0) {
+              onProgress(Math.min(100, Math.round((event.loaded * 100) / event.total)));
+            }
+          }
+        : undefined,
+    },
   );
   return unwrapApiResponse(response.data);
 }

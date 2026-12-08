@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { LoadingIndicator } from '@/components/feedback/LoadingIndicator';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from './useAuth';
 
@@ -17,7 +18,7 @@ export function ProtectedRoute({
   requiredCollegeAdmin = false,
   requiredPlatformAdmin = false,
 }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, authStatus, authError, isAuthenticated, isLoading, refreshUser } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -28,8 +29,60 @@ export function ProtectedRoute({
     );
   }
 
+  if (authStatus === 'unavailable') {
+    return (
+      <Card className="mx-auto my-8 max-w-xl p-6" role="alert">
+        <h2 className="text-lg font-semibold text-foreground">Unable to verify your session</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {authError ?? 'Your session could not be checked. Retry before signing in again.'}
+        </p>
+        <Button
+          type="button"
+          className="mt-4"
+          onClick={() => {
+            void refreshUser();
+          }}
+        >
+          Retry session check
+        </Button>
+      </Card>
+    );
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <Navigate
+        to="/login"
+        state={{
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash,
+          },
+        }}
+        replace
+      />
+    );
+  }
+
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return (
+      <Card className="mx-auto my-8 max-w-xl p-6" role="alert">
+        <h2 className="text-lg font-semibold text-foreground">Unable to verify your session</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your session could not be checked. Retry before signing in again.
+        </p>
+        <Button
+          type="button"
+          className="mt-4"
+          onClick={() => {
+            void refreshUser();
+          }}
+        >
+          Retry session check
+        </Button>
+      </Card>
+    );
   }
 
   if (requiredPlatformAdmin && user.platformRole !== 'PLATFORM_ADMIN') {

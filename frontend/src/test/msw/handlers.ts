@@ -20,6 +20,24 @@ export const mockEnquiryResponse: EnquiryResponse = {
 };
 
 export const defaultHandlers = [
+  http.get('/api/v1/auth/csrf', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'CSRF token initialized',
+      data: null,
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
+  http.get('/api/v1/notifications/unread-count', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'OK',
+      data: { unreadCount: 0 },
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
   http.get('/api/v1/auth/me', () => {
     return HttpResponse.json(
       {
@@ -80,6 +98,24 @@ export const defaultHandlers = [
     );
   }),
 
+  http.get('/api/v1/student/saved-colleges', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'OK',
+      data: [],
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
+  http.get('/api/v1/chat/history', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'OK',
+      data: [],
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
   http.get('/api/v1/admin/colleges/:collegeSlug/dashboard', ({ params }) => {
     const slug = String(params.collegeSlug ?? 'mit-coe');
     return HttpResponse.json({
@@ -99,6 +135,30 @@ export const defaultHandlers = [
         inReviewEnquiries: 0,
         receivedEnquiries: 0,
       },
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
+  http.get('/api/v1/admin/colleges/:collegeSlug/enquiries/search', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'OK',
+      data: {
+        items: [],
+        page: 0,
+        size: 5,
+        totalElements: 0,
+        totalPages: 0,
+      },
+      timestamp: '2026-12-01T10:00:00Z',
+    });
+  }),
+
+  http.get('/api/v1/colleges/:collegeSlug/documents', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'OK',
+      data: [],
       timestamp: '2026-12-01T10:00:00Z',
     });
   }),

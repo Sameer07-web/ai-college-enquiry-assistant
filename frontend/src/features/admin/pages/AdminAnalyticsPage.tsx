@@ -243,7 +243,7 @@ export function AdminAnalyticsPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Total / Open Enquiries</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {analytics.totalEnquiries} / {analytics.openEnquiries}
               </p>
             </div>
@@ -256,7 +256,7 @@ export function AdminAnalyticsPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Indexed KB Documents</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {analytics.indexedDocuments} / {analytics.totalDocuments}
               </p>
             </div>
@@ -269,7 +269,7 @@ export function AdminAnalyticsPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">AI Queries (Abstention %)</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {analytics.totalAiQueries} ({analytics.abstentionRatePercent}%)
               </p>
             </div>
@@ -282,7 +282,7 @@ export function AdminAnalyticsPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Helpful / Unhelpful Votes</p>
-              <p className="mt-1.5 text-2xl font-bold text-foreground">
+              <p className="mt-1.5 text-2xl font-semibold text-foreground">
                 {analytics.helpfulFeedbackCount} / {analytics.unhelpfulFeedbackCount}
               </p>
             </div>
@@ -314,12 +314,12 @@ export function AdminAnalyticsPage() {
                 >
                   <div className="h-14 flex items-end">
                     <div
-                      className="w-full rounded-md bg-primary bg-linear-to-t from-primary to-accent transition-all"
+                      className="w-full rounded-md bg-primary"
                       style={{ height: `${String(Math.max(12, barPct))}%` }}
                     />
                   </div>
                   <div className="mt-2">
-                    <p className="text-sm font-bold text-foreground">{pt.count}</p>
+                    <p className="text-sm font-semibold text-foreground">{pt.count}</p>
                     <p className="truncate text-[10px] text-muted-foreground">{pt.date}</p>
                   </div>
                 </div>
@@ -339,9 +339,7 @@ export function AdminAnalyticsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                By Status
-              </p>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">By Status</p>
               <ul className="space-y-2 text-sm">
                 {analytics.enquiriesByStatus.map((item) => (
                   <li
@@ -357,9 +355,7 @@ export function AdminAnalyticsPage() {
               </ul>
             </div>
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                By Category
-              </p>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">By Category</p>
               <ul className="space-y-2 text-sm">
                 {analytics.enquiriesByCategory.map((item) => (
                   <li
@@ -416,7 +412,7 @@ export function AdminAnalyticsPage() {
           <div className="grid gap-4 text-sm sm:grid-cols-3">
             <div className="space-y-2 rounded-xl border border-border bg-surface-subtle p-4">
               <p className="text-xs font-medium text-muted-foreground">Knowledge Documents</p>
-              <p className="text-base font-bold text-foreground">
+              <p className="text-base font-semibold text-foreground">
                 {subscriptionQuery.data.currentDocuments} / {subscriptionQuery.data.maxDocuments}
               </p>
               <div className="h-2 overflow-hidden rounded-full bg-secondary">
@@ -435,7 +431,7 @@ export function AdminAnalyticsPage() {
             </div>
             <div className="space-y-2 rounded-xl border border-border bg-surface-subtle p-4">
               <p className="text-xs font-medium text-muted-foreground">Monthly AI Messages</p>
-              <p className="text-base font-bold text-foreground">
+              <p className="text-base font-semibold text-foreground">
                 {subscriptionQuery.data.currentMonthAiMessages} /{' '}
                 {subscriptionQuery.data.maxAiMessagesPerMonth}
               </p>
@@ -457,7 +453,7 @@ export function AdminAnalyticsPage() {
               <p className="text-xs font-medium text-muted-foreground">
                 Active Staff &amp; Storage
               </p>
-              <p className="text-base font-bold text-foreground">
+              <p className="text-base font-semibold text-foreground">
                 {subscriptionQuery.data.currentStaffMembers} /{' '}
                 {subscriptionQuery.data.maxStaffMembers} staff
               </p>

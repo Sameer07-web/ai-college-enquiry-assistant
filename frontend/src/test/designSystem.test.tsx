@@ -143,9 +143,9 @@ describe('Design System Components', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Institutional Overview' })).toBeInTheDocument();
-    expect(screen.getByText('Active').className).toContain('emerald');
-    expect(screen.getByText('Pending').className).toContain('amber');
-    expect(screen.getByText('Preview').className).toContain('sky');
+    expect(screen.getByText('Active').className).toContain('text-success');
+    expect(screen.getByText('Pending').className).toContain('text-warning');
+    expect(screen.getByText('Preview').className).toContain('text-info');
     expect(screen.getByRole('img', { name: 'Aditi Sharma' })).toHaveTextContent('AS');
     expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
   });

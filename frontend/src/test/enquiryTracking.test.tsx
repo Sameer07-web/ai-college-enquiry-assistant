@@ -9,7 +9,7 @@ import { EnquiryTrackingForm } from '@/features/enquiries/components/EnquiryTrac
 import { EnquiryTrackingResult } from '@/features/enquiries/components/EnquiryTrackingResult';
 import { secureEnquiryLookupSchema } from '@/features/enquiries/schemas/enquiry.schema';
 import type { SecureEnquiryTrackingResponse } from '@/features/enquiries/types/enquiry.types';
-import { SECURE_TRACKING_BACKEND_READY, trackEnquiryWithToken } from '@/services/api/enquiriesApi';
+import { SECURE_TRACKING_BACKEND_READY } from '@/services/api/enquiriesApi';
 import { mockEnquiryResponse } from './msw/handlers';
 import { server } from './msw/server';
 
@@ -31,29 +31,27 @@ function renderAtRoute(initialEntry = '/enquiries/track') {
   );
 }
 
-describe('Enquiry Tracking (/enquiries/track) — Privacy Gate & Secure Contract', () => {
-  it('renders tracking page, privacy gate notice, required fields, and disables submission while backend is unready', () => {
-    expect(SECURE_TRACKING_BACKEND_READY).toBe(false);
+describe('Enquiry Tracking (/enquiries/track) — Secure Contract', () => {
+  it('renders the secure tracking page with required fields and enabled token lookup', () => {
+    expect(SECURE_TRACKING_BACKEND_READY).toBe(true);
     renderAtRoute('/enquiries/track');
 
     expect(screen.getByRole('heading', { name: /Track Your Enquiry/i })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Public Tracking Paused Pending Backend Token Verification/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Private token verification/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Enquiry Identifier/i)).toBeRequired();
     expect(screen.getByLabelText(/College Identifier/i)).toBeRequired();
     expect(screen.getByLabelText(/Tracking Token/i)).toBeRequired();
-    expect(screen.getByRole('button', { name: /Track Enquiry/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Track Enquiry/i })).toBeEnabled();
 
     const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(breadcrumb).toHaveTextContent('Track Enquiry');
   });
 
-  it('never calls unsafe GET /api/v1/enquiries/:id even when query params are present, and never pre-fills trackingToken from URL', () => {
-    let unsafeEndpointCalled = false;
+  it('never calls authenticated detail GET for public tracking and never pre-fills trackingToken from URL', () => {
+    let detailEndpointCalled = false;
     server.use(
       http.get('/api/v1/enquiries/:id', () => {
-        unsafeEndpointCalled = true;
+        detailEndpointCalled = true;
         return HttpResponse.json({}, { status: 200 });
       }),
     );
@@ -62,22 +60,57 @@ describe('Enquiry Tracking (/enquiries/track) — Privacy Gate & Secure Contract
       `/enquiries/track?enquiryId=${encodeURIComponent(mockEnquiryResponse.enquiryId)}&collegeId=MIT-COE&trackingToken=leaked-token-in-url`,
     );
 
-    expect(unsafeEndpointCalled).toBe(false);
+    expect(detailEndpointCalled).toBe(false);
     expect(screen.getByLabelText(/Enquiry Identifier/i)).toHaveValue(mockEnquiryResponse.enquiryId);
     expect(screen.getByLabelText(/College Identifier/i)).toHaveValue('MIT-COE');
     expect(screen.getByLabelText(/Tracking Token/i)).toHaveValue('');
-    expect(screen.getByText(/Saved Enquiry Reference/i)).toBeInTheDocument();
     expect(window.localStorage.length).toBe(0);
   });
 
-  it('fails closed in trackEnquiryWithToken while SECURE_TRACKING_BACKEND_READY is false', async () => {
-    await expect(
-      trackEnquiryWithToken({
-        enquiryId: mockEnquiryResponse.enquiryId,
-        collegeId: 'mit-coe',
-        trackingToken: 'a'.repeat(32),
+  it('submits the token in the request body and renders only the privacy-minimized tracking result', async () => {
+    const user = userEvent.setup({ delay: null });
+    const requestToken = 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1s';
+    let capturedUrl = '';
+    let capturedBody: unknown;
+
+    server.use(
+      http.post('/api/v1/enquiries/track', async ({ request }) => {
+        capturedUrl = request.url;
+        capturedBody = await request.json();
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            enquiryId: mockEnquiryResponse.enquiryId,
+            collegeId: 'mit-coe',
+            category: 'ADMISSIONS',
+            status: 'RECEIVED',
+            receivedAt: '2026-12-01T10:00:00Z',
+            lastUpdatedAt: '2026-12-01T10:00:00Z',
+          },
+          timestamp: '2026-12-01T10:00:00Z',
+        });
       }),
-    ).rejects.toThrow(/awaiting backend support/i);
+    );
+
+    renderAtRoute();
+    await user.type(screen.getByLabelText(/Enquiry Identifier/i), mockEnquiryResponse.enquiryId);
+    await user.type(screen.getByLabelText(/College Identifier/i), ' MIT-COE ');
+    await user.type(screen.getByLabelText(/Tracking Token/i), requestToken);
+    await user.click(screen.getByRole('button', { name: /Track Enquiry/i }));
+
+    expect(await screen.findByRole('heading', { name: /^Enquiry Status$/i })).toBeInTheDocument();
+    expect(capturedUrl).toContain('/api/v1/enquiries/track');
+    expect(new URL(capturedUrl).search).toBe('');
+    expect(capturedBody).toEqual({
+      enquiryId: mockEnquiryResponse.enquiryId,
+      collegeId: 'mit-coe',
+      trackingToken: requestToken,
+    });
+    expect(screen.queryByText(requestToken)).not.toBeInTheDocument();
+    expect(screen.queryByText(mockEnquiryResponse.studentEmail)).not.toBeInTheDocument();
+    expect(screen.queryByText(mockEnquiryResponse.studentName)).not.toBeInTheDocument();
+    expect(screen.queryByText(mockEnquiryResponse.question)).not.toBeInTheDocument();
   });
 
   it('validates enquiryId, collegeId, and trackingToken in EnquiryTrackingForm when backend ready flag is enabled in isolation', async () => {

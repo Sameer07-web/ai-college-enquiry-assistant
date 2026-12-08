@@ -264,6 +264,7 @@ describe('Phase 5 Document KB, AI Knowledge Chat & History (C-08)', () => {
     expect(await screen.findByText('What is the hostel fee?')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Delete conversation/i }));
+    await user.click(await screen.findByRole('button', { name: /Confirm Delete/i }));
     expect(await screen.findByText(/No AI conversations yet/i)).toBeInTheDocument();
   });
 });

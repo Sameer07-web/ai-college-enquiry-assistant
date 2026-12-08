@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useAuth } from '@/features/auth/useAuth';
 import { ApiClientError } from '@/services/api/apiErrors';
 import { fetchActiveColleges } from '@/services/api/studentApi';
 import { enquiryRequestSchema, type EnquiryFormValues } from '../schemas/enquiry.schema';
@@ -72,6 +73,7 @@ export function EnquiryForm({
   serverError,
   onSubmit,
 }: EnquiryFormProps) {
+  const { user } = useAuth();
   const activeCollegesQuery = useQuery({
     queryKey: ['colleges', 'active'],
     queryFn: fetchActiveColleges,
@@ -84,17 +86,33 @@ export function EnquiryForm({
     handleSubmit,
     setError,
     setValue,
-    formState: { errors },
+    getValues,
+    formState: { errors, dirtyFields },
   } = useForm<EnquiryFormValues>({
     resolver: zodResolver(enquiryRequestSchema),
     defaultValues: {
       collegeId: initialCollegeId,
-      studentName: '',
-      studentEmail: '',
+      studentName: user?.fullName ?? '',
+      studentEmail: user?.email ?? '',
       category: '' as EnquiryCategory,
       question: '',
     },
   });
+
+  const prefilledUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!user || prefilledUserIdRef.current === user.userId) {
+      return;
+    }
+    prefilledUserIdRef.current = user.userId;
+    if (!dirtyFields.studentName && !getValues('studentName').trim() && user.fullName) {
+      setValue('studentName', user.fullName);
+    }
+    if (!dirtyFields.studentEmail && !getValues('studentEmail').trim() && user.email) {
+      setValue('studentEmail', user.email);
+    }
+  }, [dirtyFields.studentEmail, dirtyFields.studentName, getValues, setValue, user]);
 
   useEffect(() => {
     if (!serverError || serverError.validationErrors.length === 0) {

@@ -26,14 +26,14 @@ export function PageHeader({
         {(eyebrow || badge) && (
           <div className="flex flex-wrap items-center gap-2">
             {eyebrow && (
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {eyebrow}
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">{eyebrow}</span>
             )}
             {badge}
           </div>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {title}
+        </h1>
         {description && (
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
         )}

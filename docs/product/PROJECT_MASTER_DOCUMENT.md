@@ -15,7 +15,7 @@
 ## 2. Implemented Architecture & Persistence
 
 ### Backend (`backend/`)
-- **Database Schema (`V1`–`V9` Flyway migrations, `ddl-auto: validate`):**
+- **Database Schema (`V1`–`V10` Flyway migrations, `ddl-auto: validate`):**
   - `V1`: Core `enquiries` table and tenant/category indexes.
   - `V2`–`V3`: `users`, `colleges`, `college_memberships`, `enquiries.college_fk_id`, and `TIMESTAMP(6)` precision.
   - `V4`: `SPRING_SESSION` JDBC sessions, `verification_tokens`, `users.email_verified`, `enquiries.user_fk_id`, `tracking_token_*` (SHA-256 hashed 256-bit tokens).
@@ -23,6 +23,7 @@
   - `V6`: `documents`, `document_chunks`, `document_processing_jobs`, `conversations`, `messages`, `message_citations`, `message_feedback`.
   - `V7`–`V8`: `subscription_plans`, `tenant_subscriptions`, `usage_metrics`, `platform_audit_logs`, `college_audit_logs`, `support_tickets`, `user_mfa_secrets`, `student_documents`, `notification_preferences`.
   - `V9`: `college_ai_settings` (per-college assistant persona, welcome message, abstention fallback notice, `top_k`, and `similarity_threshold`).
+  - `V10`: `rag_evaluation_datasets`, `rag_evaluation_questions`, `rag_evaluation_runs`, `rag_evaluation_results` (Phase 14 RAG benchmark, run history, and per-question retrieval/groundedness telemetry).
 - **Tenant Isolation & Security:**
   - Server-side slug-to-immutable-`college_pk_id` resolution via `TenantAccessService` (`ACTIVE` college and `ACTIVE` institutional membership checks).
   - `HttpOnly` JDBC sessions (`COLLEGE_SESSION`), SPA CSRF (`CookieCsrfTokenRepository` + `SpaCsrfTokenRequestHandler`), strict CORS allowlist, CSP (`default-src 'self'; frame-ancestors 'none'; object-src 'none'`), TOTP MFA with AES-256 encrypted secrets, and `ActiveUserSessionFilter` live account/role re-validation.
@@ -34,9 +35,10 @@
   - `TransactionalEmailEventListener` (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async("mailTaskExecutor")`) dispatching via `SmtpTransactionalEmailService` (`app.mail.enabled=true`) or `NoOpTransactionalEmailService` (`app.mail.enabled=false`).
 
 ### Frontend (`frontend/`)
-- **Design System:** Unified purple/lavender palette (`--color-primary: #6d28d9`, `--color-background: #f7f6fc`, `--color-surface: #ffffff`, `--color-border: #e6e3f2`), `shadow-card`, rounded-2xl/3xl cards, Lucide icons, and local hero assets (`public/favicon.svg`, `public/campus-hero.jpg`).
+- **Permanent UI/UX Design Standard:** All public, student, admin, platform, and authentication interfaces adhere to [UI_UX_DESIGN_STANDARD.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/frontend/UI_UX_DESIGN_STANDARD.md) (accessibility target WCAG 2.2 AA, `1440×900` / `768×1024` / `390×844` responsive verification, 8-step gated audit/approval/implementation workflow, and protection of approved screens).
+- **Design System:** Brand violet accent (`#6d28d9`), paper-neutral tokens (`--color-background`, `--color-surface`, `--color-border`), editorial landing typography (`Instrument Serif` hero display `h1` only, `Inter` UI/body, `JetBrains Mono` PDF citations/metadata), Lucide icons (`1.5` stroke), and local assets (`public/favicon.svg`, `public/campus-hero.jpg`).
 - **Public Portal:**
-  - `/` (`HomePage` with campus hero image, floating AI preview card, feature highlights), top public quick navigation in `AppHeader` (`Home`, `Colleges`, `AI Assistant`, `About`), `/colleges` (`ExploreCollegesPage`), `/colleges/:collegeSlug` (`CollegeDetailPage` with structured Courses, Fees, and Policy sections), `/colleges/compare` (`CollegeComparePage` side-by-side comparison for up to 4 active colleges), `/enquiries/new`, `/enquiries/track`, `/health`, `/privacy`, `/terms`.
+  - `/` (`HomePage` with asymmetric `5/7` editorial hero, `/campus-hero.jpg`, source-cited RAG specimen preview, numbered capabilities, and role pathways), dedicated `PublicLayout` / `PublicHeader` / 4-column `PublicFooter`, `/about`, `/contact`, `/help`, `/colleges` (`ExploreCollegesPage`), `/colleges/:collegeSlug` (`CollegeDetailPage` with structured Courses, Fees, and Policy sections), `/colleges/compare` (`CollegeComparePage` side-by-side comparison for up to 4 active colleges), `/enquiries/new`, `/enquiries/track`, `/health`, `/privacy`, `/terms`.
 - **Authentication & Recovery:**
   - `/login`, `/register` (dual password visibility toggles + soft-lavender framed cards), `/verify-email`, `/forgot-password`, `/reset-password` (hash fragment `#token=` extraction with history scrub).
 - **Student Portal:**
@@ -45,6 +47,7 @@
   - `/admin/dashboard` (KPIs + 30-day Enquiry Trend chart + Quick Actions), `/admin/enquiries` (filtered paginated triage + official replies/internal notes), `/admin/responses`, `/admin/documents`, `/admin/staff`, `/admin/chat`, `/admin/analytics` (KPIs, CSV export, role permissions, audit logs, support tickets, chat logs), `/admin/settings`.
 - **Platform Super Admin Portal:**
   - `/platform` (`PlatformAdminPage`: tenant onboarding/approval/suspension, initial `COLLEGE_ADMIN` assignment, subscription plan management, cross-tenant analytics, user enable/disable, support ticket resolution, platform audit logs).
+  - `/platform/rag-evaluation` (`RagEvaluationPage`: internal RAG evaluation benchmark runner, Recall@K/MRR/Precision@K/Citation/Groundedness/Abstention KPIs, 12-category breakdown, P95 latency analysis, run comparison deltas, flagged query table, and JSON/CSV report exports).
 
 ---
 
@@ -52,11 +55,13 @@
 
 | Suite | Scope | Latest Verified Result |
 |---|---|---|
-| **Frontend Quality Gate** | `prettier --check .`, `tsc --noEmit`, `eslint .`, `vite build` | **PASSED** (`751ms` production build, lazy route chunks, `0` warnings) |
-| **Frontend Unit & Integration** | Vitest + React Testing Library + MSW (`15` files) | **78/78 PASSED** |
+| **Frontend Quality Gate** | `prettier --check .`, `tsc --noEmit`, `eslint .`, `vite build` | **PASSED** (`3.08s` production build, lazy route chunks, `0` warnings) |
+| **Frontend Unit & Integration** | Vitest + React Testing Library + MSW (`16` files, incl. `FloatingAIAssistant`) | **81/81 PASSED** |
 | **Backend Automated (H2)** | `./mvnw.cmd test` (includes `ProductionSecurityAuditIntegrationTests`) | **120/120 PASSED** |
 | **Backend Automated (MySQL 8.4)** | `./mvnw.cmd test -Dspring.profiles.active=mysqltest` (with `ProductionSecurityAuditIntegrationTests` & Flyway `V1`–`V9`) | **120/120 PASSED** (`08:15 min`) |
-| **Live Browser E2E (Chromium)** | Public, Detail/Compare, Student, College Admin (Qdrant PDF upload + citations + abstention + reply), Platform Admin across `1440x900`, `768x1024`, `390x844` | **PASSED** (`0` console/page/HTTP errors, `0` horizontal overflow) |
+| **Live Browser E2E (Chromium)** | Public, Detail/Compare, Student, College Admin, Platform Admin, Floating AI Robot Assistant across `1440x900`, `768x1024`, `390x844` | **PASSED** (`0` console/page/HTTP errors, `0` horizontal overflow) |
+| **Phase 13 Release Readiness** | [PHASE_13_RELEASE_READINESS_REPORT.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/audits/PHASE_13_RELEASE_READINESS_REPORT.md) (MySQL backup/restore, Qdrant `384`-dim snapshot, Docker images `prod-check`, mocked SMTP `3/3`) | **READY FOR STAGING** (Live external `SMTP` & `AI_API_KEY` **BLOCKED** pending credentials; Next Phase: **Phase 14 — RAG Evaluation & AI Reliability**) |
+| **Phase 14 — RAG Evaluation & AI Reliability** | [RAG_EVALUATION_FRAMEWORK.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/ai/RAG_EVALUATION_FRAMEWORK.md), [PHASE_14_RAG_EVALUATION_REPORT.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/audits/PHASE_14_RAG_EVALUATION_REPORT.md) (`120`-Q benchmark across `12` categories & `3` synthetic tenants; H2 `122/122`, MySQL 8.4 `122/122`, Live Qdrant `127.0.0.1:16354`, Frontend `84/84`) | **PASSED** (`89.09%` Recall@5 / `93.64%` at `k=8`, `100%` tenant isolation, `94.22%` groundedness, `95.0%` abstention; Live OpenAI LLM-as-judge **BLOCKED_NO_API_KEY** pending `AI_API_KEY`) |
 | **Public Website Audit & Footer** | Dedicated `PublicLayout` (no sidebar/breadcrumbs), `PublicHeader`, 4-column `PublicFooter`, `AboutPage` (`/about`), `SupportPage` (`/help`, `/contact`), custom 404, per-route titles/meta (`useDocumentMeta`), verified at `1440x900`, `768x1024`, `390x844` | **PASSED** (`0` console/page/HTTP errors, `0` overflow across all public routes) |
 | **Final E2E Acceptance Test** | [FINAL_ACCEPTANCE_TEST_REPORT.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/audits/FINAL_ACCEPTANCE_TEST_REPORT.md), [FINAL_BUG_REPORT.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/audits/FINAL_BUG_REPORT.md), [FINAL_TEST_EVIDENCE.md](file:///d:/GitHubProjects/ai-college-enquiry-assistant/docs/audits/FINAL_TEST_EVIDENCE.md) | **PASSED FOR STAGING** (`354/356` passed, `0` failed, `2` external SMTP/OpenAI blocked in `local` profile) |
 | **Final Visual Audit (Chromium)** | Rendered screenshot inspection vs. UI collage across `1440x900`, `768x1024`, `390x844`: Student Dashboard, College Admin Dashboard, Enquiry Management (queue + triage detail), Sidebars & Headers, Mobile Drawer, College Detail & Comparison | **PASSED** (`AdminEnquiriesPage` mobile card layout added `<640px` to eliminate status badge & action clipping; 0 console/page/HTTP errors, 0 horizontal overflow) |

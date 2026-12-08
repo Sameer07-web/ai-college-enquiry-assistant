@@ -90,14 +90,14 @@ export function AboutPage() {
         })}
       </div>
 
-      <Card className="border-primary-tint-border bg-linear-to-r from-surface via-surface-subtle to-primary-tint/50">
+      <Card className="border-border bg-surface">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div className="max-w-2xl space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+            <div className="flex items-center gap-2 text-xs font-semibold text-primary">
               <FileCheck2 className="h-4 w-4" aria-hidden="true" />
               <span>Get Started</span>
             </div>
-            <h2 className="text-lg font-bold text-foreground">
+            <h2 className="text-lg font-semibold text-foreground">
               Ready to explore participating institutions?
             </h2>
             <p className="text-sm text-muted-foreground">

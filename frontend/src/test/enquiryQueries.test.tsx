@@ -162,25 +162,50 @@ describe('Enquiry Queries & Validation Normalization', () => {
     }
   });
 
-  it('fails closed in useSecureTrackEnquiryMutation while backend tracking is unready', async () => {
+  it('submits secure tracking through useSecureTrackEnquiryMutation', async () => {
+    let capturedBody: unknown;
+    server.use(
+      http.post('/api/v1/enquiries/track', async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            enquiryId: mockEnquiryResponse.enquiryId,
+            collegeId: 'mit-coe',
+            category: 'ADMISSIONS',
+            status: 'RECEIVED',
+            receivedAt: '2026-12-01T10:00:00Z',
+            lastUpdatedAt: '2026-12-01T10:00:00Z',
+          },
+          timestamp: '2026-12-01T10:00:00Z',
+        });
+      }),
+    );
     const wrapper = createHookWrapper();
     const { result } = renderHook(() => useSecureTrackEnquiryMutation(), { wrapper });
 
+    const request = {
+      enquiryId: mockEnquiryResponse.enquiryId,
+      collegeId: 'MIT-COE',
+      trackingToken: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1s',
+    };
     act(() => {
-      result.current.mutate({
-        enquiryId: mockEnquiryResponse.enquiryId,
-        collegeId: 'mit-coe',
-        trackingToken: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1s',
-      });
+      result.current.mutate(request);
     });
 
     await waitFor(() => {
-      expect(result.current.isError).toBe(true);
+      expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(result.current.error).toBeInstanceOf(ApiClientError);
-    expect(result.current.error).toMatchObject({
-      status: 501,
+    expect(capturedBody).toEqual({
+      ...request,
+      collegeId: 'mit-coe',
+    });
+    expect(result.current.data).toMatchObject({
+      enquiryId: mockEnquiryResponse.enquiryId,
+      collegeId: 'mit-coe',
+      status: 'RECEIVED',
     });
   });
 

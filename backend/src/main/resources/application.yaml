@@ -82,7 +82,7 @@ spring:
           timeout: 5000
           writetimeout: 5000
   flyway:
-    enabled: ${FLYWAY_ENABLED:true}
+    enabled: false
     baseline-on-migrate: false
     locations: classpath:db/migration
 
@@ -101,6 +101,9 @@ app:
   security:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
     mfa-encryption-key: ${MFA_ENCRYPTION_KEY:}
+  platform-admin-bootstrap:
+    enabled: false
+    identity-schema: ${DB_CONTROL_SCHEMA:college_control}
   rag:
     provider: ${AI_PROVIDER:openai}
     strict-config-validation: ${APP_RAG_STRICT_CONFIG:true}

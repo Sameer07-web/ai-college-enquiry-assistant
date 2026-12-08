@@ -1,6 +1,6 @@
 # Backend — Spring Boot REST API
 
-Spring Boot 4 / Java 21 backend service for the **AI College Enquiry Assistant**.
+Spring Boot 4 / Java 25 (LTS) backend service for the **AI College Enquiry Assistant**.
 
 ## 1. Current Status & Scope
 
@@ -29,7 +29,7 @@ Spring Boot 4 / Java 21 backend service for the **AI College Enquiry Assistant**
 
 ## 2. Technology Stack & Prerequisites
 
-- **Java Development Kit (JDK):** Version 21 (Eclipse Temurin / OpenJDK 21)
+- **Java Development Kit (JDK):** Version 25 (Eclipse Temurin / OpenJDK 25)
 - **Framework:** Spring Boot 4.1.1 (Spring Framework 7)
 - **Build Tool:** Apache Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)
 - **Persistence:** Spring Data JPA, Hibernate ORM
@@ -82,15 +82,15 @@ From the repository root, copy `.env.example` to `.env`, set local passwords, an
 ```bash
 docker compose -f deployment/docker-compose.yml up -d mysql
 ```
+The container does not create an application user. Provision `college_control`,
+`college_app`, and `college_migrator` through the DBA steps in
+[`DATABASE_SECURITY_AND_MIGRATIONS.md`](../docs/deployment/DATABASE_SECURITY_AND_MIGRATIONS.md).
 
 ### Option B: Manual Local MySQL 8 Setup
-If using an existing local MySQL 8 installation instead of Docker, create the database and application user (use your own password):
-```sql
-CREATE DATABASE college_enquiry CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'college_app'@'localhost' IDENTIFIED BY '<your-local-password>';
-GRANT ALL PRIVILEGES ON college_enquiry.* TO 'college_app'@'localhost';
-FLUSH PRIVILEGES;
-```
+If using an existing local MySQL 8 installation instead of Docker, use the
+controlled DBA provisioning and explicit table-grant procedure in
+[`DATABASE_SECURITY_AND_MIGRATIONS.md`](../docs/deployment/DATABASE_SECURITY_AND_MIGRATIONS.md).
+Do not grant schema-wide `ALL PRIVILEGES` to `college_app`.
 
 ### Environment Variables
 In the default (production-safe) profile (`application.yaml`), there are **no hardcoded database credential defaults**. The application validates configuration on startup and fails fast if required variables are missing.
@@ -103,9 +103,23 @@ In the default (production-safe) profile (`application.yaml`), there are **no ha
 | `DB_USERNAME` | *(required)* | `college_app` | Database username |
 | `DB_PASSWORD` | *(required)* | `change_me_local_only` | Database password |
 | `DB_URL` | *(constructed from `DB_HOST`/`DB_PORT`/`DB_NAME`)* | *(constructed with `useSSL=false`)* | Full JDBC URL override |
-| `FLYWAY_ENABLED` | `true` | `true` | Enables/disables Flyway schema migrations on startup |
+| `DB_CONTROL_SCHEMA` | `college_control` | `college_control` | DBA-owned schema containing the trusted environment identity |
+| `FLYWAY_ENABLED` | `false` | `false` | Flyway is disabled in the web application |
+| `MIGRATOR_DB_URL` | *(migration job only)* | *(migration job only)* | JDBC URL for the one-shot migration process |
+| `MIGRATOR_DB_USERNAME` | `college_migrator` | `college_migrator` | Dedicated Flyway principal; never set in the web service |
+| `MIGRATOR_DB_PASSWORD` | *(migration job only)* | *(migration job only)* | Secret-manager credential for the one-shot migration process |
+| `MIGRATOR_EXPECTED_CATALOG` | *(migration job only)* | *(migration job only)* | Required catalog confirmation for controlled Flyway execution |
+| `MIGRATOR_EXPECTED_ENVIRONMENT_TYPE` | *(migration job only)* | *(migration job only)* | Required environment-type confirmation |
+| `MIGRATOR_EXPECTED_ENVIRONMENT_ID` | *(migration job only)* | *(migration job only)* | Required DBA-provisioned environment ID |
+| `MIGRATOR_EXPECTED_SERVER_ID` | *(migration job only)* | *(migration job only)* | Required MySQL `@@server_uuid` confirmation |
+| `BOOTSTRAP_DB_URL` | *(bootstrap job only)* | *(bootstrap job only)* | Separate JDBC URL for the bootstrap datasource |
+| `BOOTSTRAP_DB_USERNAME` | *(bootstrap job only)* | `college_bootstrap` | Dedicated procedure-only bootstrap account |
+| `BOOTSTRAP_DB_PASSWORD` | *(bootstrap job only)* | *(bootstrap job only)* | Secret-manager credential; never set in the web service |
 
-For production deployments, provide explicit environment variables (and enable TLS in `DB_URL` if needed). Never activate the `local` profile in staging or production.
+For production deployments, provide explicit application credentials (and enable
+TLS in `DB_URL` if needed). The migrator variables belong only to the separate
+one-shot migration job. Never activate the `local` profile in staging or
+production.
 
 ---
 
@@ -141,6 +155,18 @@ CREATE INDEX idx_enquiries_email ON enquiries (student_email);
 - **`idx_enquiries_college_id` / `idx_enquiries_college_received`**: Indexes supporting college-scoped queries.
 
 ---
+
+### Controlled Flyway execution
+
+The web application starts with Flyway disabled. Run the separate
+`migrate-database` command with the migrator credentials and all explicit
+expected catalog, environment type, environment ID, and server ID settings in
+the migration job's secret environment. The command binds migration locations
+and validation settings from `spring.flyway`, checks identity on the same
+connection Flyway uses, and does not accept credentials on its command line.
+
+See [`DATABASE_SECURITY_AND_MIGRATIONS.md`](../docs/deployment/DATABASE_SECURITY_AND_MIGRATIONS.md)
+for DBA provisioning, per-table grants, and deployment ordering.
 
 ## 6. Building and Running
 
@@ -274,3 +300,35 @@ Requires the `X-College-Id` request header (e.g. `X-College-Id: mit-coe`).
 3. **Current Phase 2 Security Limitation (IMPORTANT):**
    - **Client-supplied `collegeId` is temporary requested context only, NOT authentication or authorization.** Any unauthenticated client can still specify an arbitrary `collegeId` when submitting or querying enquiries.
    - Server-side user authentication, JWT/session verification, and trusted user-to-college membership authorization are deferred to later phases. Secure multi-tenancy is **not** complete until server-side authentication and membership enforcement are implemented.
+# Initial Platform Admin bootstrap
+
+The bootstrap CLI is an explicit operator action and requires a previously
+migrated database with V11/V12 applied. It disables Flyway and Hibernate schema
+validation before Spring creates the CLI context. It never runs or advances
+Flyway. The DBA must provision the trusted row in
+`college_control.database_environment_identity` out-of-band before bootstrap.
+
+Example invocation (replace the identity values with the exact DBA-provisioned
+catalog, environment type, environment ID, and MySQL server UUID):
+
+```text
+java -jar college-enquiry-assistant-0.0.1-SNAPSHOT.jar bootstrap-platform-admin --spring.profiles.active=local --app.platform-admin-bootstrap.enabled=true --app.platform-admin-bootstrap.expected-catalog=college_enquiry --app.platform-admin-bootstrap.expected-environment-type=LOCAL --app.platform-admin-bootstrap.expected-environment-id=<DBA-approved-id> --app.platform-admin-bootstrap.expected-server-id=<DBA-approved-server-uuid>
+```
+
+Set the separate `BOOTSTRAP_DB_URL`, `BOOTSTRAP_DB_USERNAME=college_bootstrap`,
+and `BOOTSTRAP_DB_PASSWORD` variables only in the interactive one-shot bootstrap
+job. The command accepts only the command name and explicit safety options. It
+rejects password arguments and requires an interactive terminal for masked
+password input. Before prompting for credentials, it verifies the connected
+catalog, environment identity, server UUID, and bootstrap MySQL account, then
+requires the operator to type the exact `catalog/environment-type/environment-id`
+confirmation phrase.
+
+An explicitly selected `local`, `development`, `staging`, or `production`
+profile must correspond to the expected identity type. The opt-in defaults to
+false. The identity/catalog confirmation does not replace network controls,
+credential protection, or independent DBA review.
+
+The bootstrap account has no direct table DML; its dedicated transaction calls
+the DBA-installed staging/materialization/finalization procedures. V11/V12
+remain the singleton claim constraint.

@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
+import type { DocumentSummary } from '@/services/api/documentsApi';
 import { server } from './msw/server';
 
 function renderWithAuth(initialEntry: string) {
@@ -102,8 +103,80 @@ function setupCommonHandlers(user = collegeAdminUser) {
 }
 
 describe('Priority 3: College Admin Portal Upgrades & AI Settings', () => {
-  it('renders KPI breakdown, 30-day Enquiry Trend chart, and collage Quick Actions on /admin/dashboard', async () => {
+  it('shows and retries an analytics failure instead of presenting it as an empty trend', async () => {
+    const user = userEvent.setup();
     setupCommonHandlers();
+    let analyticsRequests = 0;
+
+    server.use(
+      http.get('/api/v1/admin/colleges/rit-coe/analytics', () => {
+        analyticsRequests += 1;
+        if (analyticsRequests === 1) {
+          return HttpResponse.json(
+            { success: false, message: 'Unavailable', data: null },
+            { status: 503 },
+          );
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            collegeId: 'rit-coe',
+            collegeName: 'Riverside Institute of Technology',
+            totalEnquiries: 0,
+            openEnquiries: 0,
+            resolvedEnquiries: 0,
+            totalDocuments: 0,
+            indexedDocuments: 0,
+            totalAiQueries: 0,
+            abstainedAiQueries: 0,
+            abstentionRatePercent: 0,
+            helpfulFeedbackCount: 0,
+            unhelpfulFeedbackCount: 0,
+            enquiriesByStatus: [],
+            enquiriesByCategory: [],
+            enquiryTrend: [],
+            frequentQuestions: [],
+          },
+          timestamp: new Date().toISOString(),
+        });
+      }),
+    );
+
+    renderWithAuth('/admin/dashboard');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Could not load enquiry trend' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No daily enquiry activity yet')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('No daily enquiry activity yet')).toBeInTheDocument();
+    expect(analyticsRequests).toBe(2);
+  });
+
+  it('renders KPI breakdown, 30-day Enquiry Trend chart, and collage Quick Actions on /admin/dashboard', async () => {
+    const user = userEvent.setup();
+    setupCommonHandlers();
+    const documents: DocumentSummary[] = [
+      {
+        documentId: 'doc-failed-1',
+        collegeId: 'rit-coe',
+        filename: 'admissions-guide.pdf',
+        contentType: 'application/pdf',
+        fileSizeBytes: 2048,
+        contentHash: 'hash-failed-1',
+        category: 'ADMISSIONS',
+        status: 'FAILED',
+        pageCount: 4,
+        chunkCount: 0,
+        errorMessage: 'Document text could not be extracted.',
+        createdAt: '2026-11-30T09:00:00Z',
+        updatedAt: '2026-12-01T09:00:00Z',
+      },
+    ];
+    let reprocessCalls = 0;
+
     server.use(
       http.get('/api/v1/admin/colleges/rit-coe/dashboard', () =>
         HttpResponse.json({
@@ -155,6 +228,74 @@ describe('Priority 3: College Admin Portal Upgrades & AI Settings', () => {
           timestamp: new Date().toISOString(),
         }),
       ),
+      http.get('/api/v1/admin/colleges/rit-coe/enquiries/search', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            items: [
+              {
+                enquiryId: 'enq-dashboard-1',
+                collegeId: 'rit-coe',
+                studentName: 'Arjun Kumar',
+                studentEmail: 'arjun@example.com',
+                category: 'ADMISSIONS',
+                question: 'When does the next admissions cycle begin?',
+                status: 'RECEIVED',
+                receivedAt: '2026-12-04T09:00:00Z',
+                assignedToUserId: null,
+                assignedToName: null,
+              },
+            ],
+            page: 0,
+            size: 5,
+            totalElements: 1,
+            totalPages: 1,
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/admin/colleges/rit-coe/enquiries/enq-dashboard-1/detail', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            enquiryId: 'enq-dashboard-1',
+            collegeId: 'rit-coe',
+            studentName: 'Arjun Kumar',
+            studentEmail: 'arjun@example.com',
+            category: 'ADMISSIONS',
+            question: 'When does the next admissions cycle begin?',
+            status: 'RECEIVED',
+            receivedAt: '2026-12-04T09:00:00Z',
+            responses: [],
+            statusHistory: [],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/colleges/rit-coe/documents', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: documents,
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.post('/api/v1/colleges/rit-coe/documents/doc-failed-1/reprocess', () => {
+        reprocessCalls += 1;
+        const document = documents[0];
+        if (document) {
+          document.status = 'PROCESSING';
+          document.errorMessage = null;
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'Reprocessing started',
+          data: document ?? null,
+          timestamp: new Date().toISOString(),
+        });
+      }),
     );
 
     renderWithAuth('/admin/dashboard');
@@ -172,6 +313,18 @@ describe('Priority 3: College Admin Portal Upgrades & AI Settings', () => {
     expect(
       await screen.findByRole('img', { name: /Last 30 days enquiry trend chart/i }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText('When does the next admissions cycle begin?'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Document text could not be extracted.')).toBeInTheDocument();
+    expect(screen.getByText('admissions-guide.pdf')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry indexing' }));
+    await waitFor(() => {
+      expect(reprocessCalls).toBe(1);
+    });
+    expect(await screen.findByText('PROCESSING')).toBeInTheDocument();
+    expect(screen.queryByText('Document text could not be extracted.')).not.toBeInTheDocument();
 
     const main = screen.getByRole('main');
     expect(within(main).getByRole('link', { name: /Upload Documents/i })).toHaveAttribute(
@@ -190,6 +343,11 @@ describe('Priority 3: College Admin Portal Upgrades & AI Settings', () => {
       'href',
       '/admin/chat',
     );
+
+    await user.click(
+      screen.getByRole('link', { name: /When does the next admissions cycle begin/i }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Arjun Kumar' })).toBeInTheDocument();
   });
 
   it('supports quick status filter tabs, New Response button, and /admin/responses pre-filter', async () => {

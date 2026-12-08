@@ -5,8 +5,6 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:?MYSQL_DATABASE is required}
-      MYSQL_USER: ${MYSQL_USER:?MYSQL_USER is required}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
     volumes:
       - mysql_data:/var/lib/mysql
@@ -45,8 +43,9 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}
-      DB_USERNAME: ${MYSQL_USER}
-      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_USERNAME: ${COLLEGE_APP_USERNAME:-college_app}
+      DB_PASSWORD: ${COLLEGE_APP_PASSWORD:?COLLEGE_APP_PASSWORD is required}
+      DB_CONTROL_SCHEMA: ${DB_CONTROL_SCHEMA:-college_control}
       QDRANT_HOST: qdrant
       QDRANT_GRPC_PORT: 6334
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
@@ -75,6 +74,62 @@ services:
       APP_FRONTEND_BASE_URL: ${APP_FRONTEND_BASE_URL:?APP_FRONTEND_BASE_URL is required}
     volumes:
       - kb_storage:/var/app/storage/kb
+
+  migrator:
+    profiles: ["migration"]
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: college-enquiry-migrator
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["migrate-database"]
+    environment:
+      MIGRATOR_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?serverTimezone=UTC
+      MIGRATOR_DB_USERNAME: ${COLLEGE_MIGRATOR_USERNAME:-college_migrator}
+      MIGRATOR_DB_PASSWORD: ${COLLEGE_MIGRATOR_PASSWORD:?COLLEGE_MIGRATOR_PASSWORD is required}
+      MIGRATOR_EXPECTED_CATALOG: ${MYSQL_DATABASE:?MYSQL_DATABASE is required}
+      MIGRATOR_EXPECTED_ENVIRONMENT_TYPE: ${MIGRATOR_EXPECTED_ENVIRONMENT_TYPE:?MIGRATOR_EXPECTED_ENVIRONMENT_TYPE is required}
+      MIGRATOR_EXPECTED_ENVIRONMENT_ID: ${MIGRATOR_EXPECTED_ENVIRONMENT_ID:?MIGRATOR_EXPECTED_ENVIRONMENT_ID is required}
+      MIGRATOR_EXPECTED_SERVER_ID: ${MIGRATOR_EXPECTED_SERVER_ID:?MIGRATOR_EXPECTED_SERVER_ID is required}
+      MIGRATOR_CONTROL_SCHEMA: ${DB_CONTROL_SCHEMA:-college_control}
+
+  bootstrap:
+    profiles: ["bootstrap"]
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: college-enquiry-bootstrap
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command:
+      - bootstrap-platform-admin
+      - --spring.profiles.active=${BOOTSTRAP_SPRING_PROFILE:?BOOTSTRAP_SPRING_PROFILE is required}
+      - --app.platform-admin-bootstrap.enabled=true
+      - --app.platform-admin-bootstrap.expected-catalog=${MYSQL_DATABASE:?MYSQL_DATABASE is required}
+      - --app.platform-admin-bootstrap.expected-environment-type=${BOOTSTRAP_EXPECTED_ENVIRONMENT_TYPE:?BOOTSTRAP_EXPECTED_ENVIRONMENT_TYPE is required}
+      - --app.platform-admin-bootstrap.expected-environment-id=${BOOTSTRAP_EXPECTED_ENVIRONMENT_ID:?BOOTSTRAP_EXPECTED_ENVIRONMENT_ID is required}
+      - --app.platform-admin-bootstrap.expected-server-id=${BOOTSTRAP_EXPECTED_SERVER_ID:?BOOTSTRAP_EXPECTED_SERVER_ID is required}
+    stdin_open: true
+    tty: true
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:?MYSQL_DATABASE is required}
+      DB_USERNAME: ${COLLEGE_APP_USERNAME:-college_app}
+      DB_PASSWORD: ${COLLEGE_APP_PASSWORD:?COLLEGE_APP_PASSWORD is required}
+      DB_CONTROL_SCHEMA: ${DB_CONTROL_SCHEMA:-college_control}
+      BOOTSTRAP_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?serverTimezone=UTC
+      BOOTSTRAP_DB_USERNAME: ${COLLEGE_BOOTSTRAP_USERNAME:-college_bootstrap}
+      BOOTSTRAP_DB_PASSWORD: ${COLLEGE_BOOTSTRAP_PASSWORD:?COLLEGE_BOOTSTRAP_PASSWORD is required}
+      AI_PROVIDER: local
+      AI_MODEL_CHAT: none
+      AI_MODEL_EMBEDDING: none
+      VECTORSTORE_TYPE: in-memory
+      APP_RAG_STRICT_CONFIG: "false"
+      QDRANT_INIT_SCHEMA: "false"
 
   frontend:
     build:

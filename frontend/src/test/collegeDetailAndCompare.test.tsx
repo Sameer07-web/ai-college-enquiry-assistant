@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -7,6 +7,17 @@ import { describe, expect, it } from 'vitest';
 import { appRoutes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { server } from './msw/server';
+
+const studentUser = {
+  userId: 'user-student-detail',
+  fullName: 'Aarav Kulkarni',
+  email: 'aarav@example.com',
+  enabled: true,
+  emailVerified: true,
+  platformRole: 'USER',
+  effectiveRoles: ['ROLE_USER', 'ROLE_STUDENT'],
+  memberships: [],
+};
 
 function renderPublicRoute(initialEntry: string) {
   const queryClient = new QueryClient({
@@ -214,5 +225,367 @@ describe('Public College Detail (/colleges/:collegeSlug) & Side-by-Side Compare 
     expect(within(table).getByText('MIT Admissions Guide')).toBeInTheDocument();
     expect(within(table).getByText('mit-courses.pdf')).toBeInTheDocument();
     expect(within(table).getAllByText('Not published yet').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('supports interactive category coverage filtering, Explorer tabs, null excerpts, and document metadata on /colleges/:collegeSlug', async () => {
+    const user = userEvent.setup();
+
+    server.use(
+      http.get('/api/v1/auth/me', () => new HttpResponse(null, { status: 401 })),
+      http.get('/api/v1/colleges/pune-tech', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            collegeId: 'pune-tech',
+            name: 'Pune Institute of Technology',
+            status: 'ACTIVE',
+            assistantName: 'PIT Admissions Desk',
+            welcomeMessage: 'Ask about engineering programs, hostel seats, and scholarships.',
+            totalIndexedDocuments: 4,
+            categoryCounts: [
+              { category: 'ADMISSIONS', documentCount: 1 },
+              { category: 'COURSES', documentCount: 1 },
+              { category: 'FEES', documentCount: 1 },
+              { category: 'SCHOLARSHIPS', documentCount: 1 },
+              { category: 'HOSTEL', documentCount: 0 },
+              { category: 'GENERAL', documentCount: 0 },
+            ],
+            coursesDocuments: [
+              {
+                documentId: 'doc-course-1',
+                filename: 'pit-curriculum-2026.pdf',
+                category: 'COURSES',
+                pageCount: 1,
+                chunkCount: 1,
+                excerpt: 'Four-year Computer Engineering honors track.',
+                updatedAt: '2026-12-01T10:00:00Z',
+              },
+            ],
+            feesDocuments: [
+              {
+                documentId: 'doc-fee-1',
+                filename: 'pit-tuition-table.pdf',
+                category: 'FEES',
+                pageCount: 3,
+                chunkCount: 5,
+                excerpt: null,
+                updatedAt: '2026-12-02T10:00:00Z',
+              },
+            ],
+            otherDocuments: [
+              {
+                documentId: 'doc-adm-1',
+                filename: 'pit-admissions-brochure.pdf',
+                category: 'ADMISSIONS',
+                pageCount: 6,
+                chunkCount: 12,
+                excerpt: 'Centralized admission round counseling dates.',
+                updatedAt: '2026-12-03T10:00:00Z',
+              },
+              {
+                documentId: 'doc-sch-1',
+                filename: 'pit-merit-scholarships.pdf',
+                category: 'SCHOLARSHIPS',
+                pageCount: 2,
+                chunkCount: 4,
+                excerpt: 'Full tuition waiver for top 2% entrance scorers.',
+                updatedAt: '2026-12-04T10:00:00Z',
+              },
+            ],
+            updatedAt: '2026-12-05T10:00:00Z',
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+    );
+
+    renderPublicRoute('/colleges/pune-tech');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pune Institute of Technology' }),
+    ).toBeInTheDocument();
+
+    // Dynamic browser document title + accessibility breadcrumb landmark
+    expect(document.title).toContain('Pune Institute of Technology');
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
+
+    // Primary navigation links preserve collegeSlug
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('link', { name: /^Ask AI$/i })).toHaveAttribute(
+      'href',
+      '/chat?collegeSlug=pune-tech',
+    );
+    expect(within(main).getByRole('link', { name: /Submit Enquiry/i })).toHaveAttribute(
+      'href',
+      '/enquiries/new?collegeSlug=pune-tech',
+    );
+    expect(within(main).getByRole('link', { name: /^Compare$/i })).toHaveAttribute(
+      'href',
+      '/colleges/compare?collegeIds=pune-tech',
+    );
+    expect(
+      within(main).getByRole('link', {
+        name: /Ask AI about pit-curriculum-2026\.pdf for Pune Institute of Technology/i,
+      }),
+    ).toHaveAttribute('href', '/chat?collegeSlug=pune-tech');
+
+    // Readable natural singular/plural counts and non-italic fallback excerpt
+    expect(screen.getByText(/1 page · 1 chunk/i)).toBeInTheDocument();
+    expect(screen.getByText(/3 pages · 5 chunks/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Indexed official PDF available via the AI Knowledge Assistant \(no text preview excerpt available\)\./i,
+      ),
+    ).toBeInTheDocument();
+
+    // Interactive Knowledge Coverage filters to Scholarships only
+    const scholarshipsFilter = screen.getByRole('button', {
+      name: /Filter documents by Scholarships \(1\)/i,
+    });
+    await user.click(scholarshipsFilter);
+    expect(scholarshipsFilter).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('pit-merit-scholarships.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('pit-admissions-brochure.pdf')).not.toBeInTheDocument();
+    expect(screen.queryByText('pit-curriculum-2026.pdf')).not.toBeInTheDocument();
+
+    // Clear sub-category filter shows all policy documents
+    await user.click(screen.getByRole('button', { name: /Clear Scholarships filter/i }));
+    expect(screen.getByText('pit-admissions-brochure.pdf')).toBeInTheDocument();
+    expect(screen.getByText('pit-merit-scholarships.pdf')).toBeInTheDocument();
+
+    // Explorer tab switching & keyboard navigation
+    const coursesTab = screen.getByRole('tab', { name: /Courses/i });
+    await user.click(coursesTab);
+    expect(coursesTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('pit-curriculum-2026.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('pit-tuition-table.pdf')).not.toBeInTheDocument();
+
+    await user.keyboard('{ArrowRight}');
+    const feesTab = screen.getByRole('tab', { name: /^Fees/i });
+    expect(feesTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('pit-tuition-table.pdf')).toBeInTheDocument();
+  });
+
+  it('renders single primary CTA when entire knowledge base is empty (zero documents)', async () => {
+    server.use(
+      http.get('/api/v1/auth/me', () => new HttpResponse(null, { status: 401 })),
+      http.get('/api/v1/colleges/new-campus', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            collegeId: 'new-campus',
+            name: 'Horizon New Campus',
+            status: 'ACTIVE',
+            assistantName: 'Horizon Assistant',
+            welcomeMessage: 'Reach out while our initial prospectuses are being prepared.',
+            totalIndexedDocuments: 0,
+            categoryCounts: [
+              { category: 'ADMISSIONS', documentCount: 0 },
+              { category: 'COURSES', documentCount: 0 },
+              { category: 'FEES', documentCount: 0 },
+              { category: 'SCHOLARSHIPS', documentCount: 0 },
+              { category: 'HOSTEL', documentCount: 0 },
+              { category: 'GENERAL', documentCount: 0 },
+            ],
+            coursesDocuments: [],
+            feesDocuments: [],
+            otherDocuments: [],
+            updatedAt: '2026-12-05T10:00:00Z',
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+    );
+
+    renderPublicRoute('/colleges/new-campus');
+
+    expect(await screen.findByRole('heading', { name: 'Horizon New Campus' })).toBeInTheDocument();
+    expect(screen.getByText('0 indexed documents')).toBeInTheDocument();
+    expect(screen.getByText('No indexed documents published yet')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Ask AI Assistant/i })).toHaveLength(1);
+  });
+
+  it('handles authenticated bookmark save, unsave, and error feedback', async () => {
+    const user = userEvent.setup();
+    let savedSlugs: string[] = [];
+    let failNextSave = false;
+
+    server.use(
+      http.get('/api/v1/auth/me', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: studentUser,
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/colleges/mit-coe', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            collegeId: 'mit-coe',
+            name: 'MIT College of Engineering',
+            status: 'ACTIVE',
+            assistantName: 'MIT Admissions Guide',
+            welcomeMessage: 'Ask about B.Tech programs.',
+            totalIndexedDocuments: 0,
+            categoryCounts: [],
+            coursesDocuments: [],
+            feesDocuments: [],
+            otherDocuments: [],
+            updatedAt: '2026-12-05T10:00:00Z',
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/auth/csrf', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            token: 'test-csrf-token',
+            headerName: 'X-XSRF-TOKEN',
+            parameterName: '_csrf',
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/student/saved-colleges', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: savedSlugs.map((slug) => ({
+            collegeId: slug,
+            name: 'MIT College of Engineering',
+            status: 'ACTIVE',
+            savedAt: '2026-12-05T10:00:00Z',
+          })),
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.post('/api/v1/student/saved-colleges/:slug', ({ params }) => {
+        if (failNextSave) {
+          return HttpResponse.json(
+            {
+              success: false,
+              message: 'Unable to save shortlist right now.',
+              data: null,
+              timestamp: new Date().toISOString(),
+            },
+            { status: 500 },
+          );
+        }
+        const slug = String(params.slug);
+        savedSlugs = [slug];
+        return HttpResponse.json({
+          success: true,
+          message: 'Saved',
+          data: {
+            collegeId: slug,
+            name: 'MIT College of Engineering',
+            status: 'ACTIVE',
+            savedAt: '2026-12-05T10:00:00Z',
+          },
+          timestamp: new Date().toISOString(),
+        });
+      }),
+      http.delete('/api/v1/student/saved-colleges/:slug', () => {
+        savedSlugs = [];
+        return HttpResponse.json({
+          success: true,
+          message: 'Removed',
+          data: null,
+          timestamp: new Date().toISOString(),
+        });
+      }),
+    );
+
+    renderPublicRoute('/colleges/mit-coe');
+
+    const saveBtn = await screen.findByRole('button', {
+      name: 'Save MIT College of Engineering',
+    });
+    expect(saveBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Error state preserves feedback cleanly
+    failNextSave = true;
+    await user.click(saveBtn);
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText(/Unable to save shortlist right now\./i)).toBeInTheDocument();
+
+    // Save succeeds
+    failNextSave = false;
+    await user.click(saveBtn);
+    const savedBtn = await screen.findByRole('button', {
+      name: 'Remove MIT College of Engineering from saved colleges',
+    });
+    expect(savedBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText(/College added to your saved shortlist\./i)).toBeInTheDocument();
+
+    // Unsave succeeds
+    await user.click(savedBtn);
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Save MIT College of Engineering' }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+    expect(
+      await screen.findByText(/College removed from your saved shortlist\./i),
+    ).toBeInTheDocument();
+  });
+
+  it('shows loading state and recovers from transient server error via Retry', async () => {
+    const user = userEvent.setup();
+    let shouldFail = true;
+
+    server.use(
+      http.get('/api/v1/auth/me', () => new HttpResponse(null, { status: 401 })),
+      http.get('/api/v1/colleges/retry-inst', () => {
+        if (shouldFail) {
+          return HttpResponse.json(
+            {
+              success: false,
+              message: 'Temporary error',
+              data: null,
+              timestamp: new Date().toISOString(),
+            },
+            { status: 503 },
+          );
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            collegeId: 'retry-inst',
+            name: 'Recovered Institute',
+            status: 'ACTIVE',
+            assistantName: 'Recovered Guide',
+            welcomeMessage: 'Recovered after retry.',
+            totalIndexedDocuments: 0,
+            categoryCounts: [],
+            coursesDocuments: [],
+            feesDocuments: [],
+            otherDocuments: [],
+            updatedAt: '2026-12-05T10:00:00Z',
+          },
+          timestamp: new Date().toISOString(),
+        });
+      }),
+    );
+
+    renderPublicRoute('/colleges/retry-inst');
+
+    expect(screen.getByText(/Loading official college profile/i)).toBeInTheDocument();
+    expect(await screen.findByText('College profile unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByText(/This college profile is currently unavailable or not active\./i),
+    ).toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(screen.getByRole('button', { name: /Retry/i }));
+    expect(await screen.findByRole('heading', { name: 'Recovered Institute' })).toBeInTheDocument();
   });
 });

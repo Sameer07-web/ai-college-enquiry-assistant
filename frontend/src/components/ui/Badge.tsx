@@ -5,12 +5,12 @@ export type BadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'dest
 export type BadgeSize = 'sm' | 'md';
 
 const variantClasses: Record<BadgeVariant, string> = {
-  neutral: 'border-border bg-secondary text-muted-foreground',
+  neutral: 'border-border bg-secondary text-secondary-foreground',
   primary: 'border-primary-tint-border bg-primary-tint text-primary-strong',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  warning: 'border-amber-200 bg-amber-50 text-amber-800',
-  destructive: 'border-red-200 bg-red-50 text-red-700',
-  info: 'border-sky-200 bg-sky-50 text-sky-700',
+  success: 'border-success-border bg-success-surface text-success',
+  warning: 'border-warning-border bg-warning-surface text-warning',
+  destructive: 'border-destructive-border bg-destructive-surface text-destructive',
+  info: 'border-info-border bg-info-surface text-info',
 };
 
 const sizeClasses: Record<BadgeSize, string> = {
@@ -27,7 +27,7 @@ export function Badge({ variant = 'neutral', size = 'sm', className, ...props }:
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border font-medium',
+        'inline-flex items-center gap-1.5 rounded-md border font-medium',
         variantClasses[variant],
         sizeClasses[size],
         className,

@@ -184,6 +184,7 @@ describe('Priority 1: Auth Recovery, Explore Colleges & Multi-College AI Chat', 
 
     // Reset password flow
     const resetRender = renderWithAuth('/reset-password#token=RESET_TOKEN_12345678901234567890');
+    expect(window.location.hash).not.toContain('RESET_TOKEN_');
     await user.type(await screen.findByLabelText(/^New Password$/i), 'NewStrong#999');
     await user.type(screen.getByLabelText(/Confirm New Password/i), 'NewStrong#999');
     await user.click(screen.getByRole('button', { name: /Reset Password/i }));
@@ -192,12 +193,34 @@ describe('Priority 1: Auth Recovery, Explore Colleges & Multi-College AI Chat', 
     resetRender.unmount();
 
     // Verify email auto-submit flow
-    const verifyRender = renderWithAuth('/verify-email?token=VERIFY_TOKEN_1234567890123456789');
+    const verifyRender = renderWithAuth('/verify-email#token=VERIFY_TOKEN_1234567890123456789');
     await waitFor(() => {
       expect(verifiedToken).toBe('VERIFY_TOKEN_1234567890123456789');
     });
+    expect(window.location.hash).not.toContain('VERIFY_TOKEN_');
     expect(await screen.findByText(/Email verified/i)).toBeInTheDocument();
     verifyRender.unmount();
+
+    verifiedToken = '';
+    const queryToken = 'UNSUPPORTED_QUERY_TOKEN_1234567890';
+    const queryTokenRender = renderWithAuth(`/verify-email?token=${queryToken}&source=email`);
+    expect(await screen.findByLabelText(/Verification Token/i)).toHaveValue('');
+    await waitFor(() => {
+      expect(window.location.search).toBe('?source=email');
+    });
+    expect(verifiedToken).toBe('');
+    queryTokenRender.unmount();
+
+    resetPayload = {};
+    const queryResetToken = 'UNSUPPORTED_RESET_QUERY_TOKEN_123456';
+    const queryResetRender = renderWithAuth(`/reset-password?token=${queryResetToken}`);
+    await user.type(await screen.findByLabelText(/^New Password$/i), 'NewStrong#999');
+    await user.type(screen.getByLabelText(/Confirm New Password/i), 'NewStrong#999');
+    await user.click(screen.getByRole('button', { name: /Reset Password/i }));
+    expect(await screen.findByText(/valid token from your email/i)).toBeInTheDocument();
+    expect(resetPayload.token).toBeUndefined();
+    expect(window.location.search).toBe('');
+    queryResetRender.unmount();
   });
 
   it('renders /colleges directory and prefills /enquiries/new via query param', async () => {
@@ -205,7 +228,7 @@ describe('Priority 1: Auth Recovery, Explore Colleges & Multi-College AI Chat', 
     const collegesRender = renderWithAuth('/colleges');
 
     expect(await screen.findByRole('heading', { name: /Explore Colleges/i })).toBeInTheDocument();
-    expect(screen.getByText('MIT College of Engineering')).toBeInTheDocument();
+    expect(await screen.findByText('MIT College of Engineering')).toBeInTheDocument();
     expect(screen.getByText('College Alpha')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Search active colleges/i), 'Alpha');

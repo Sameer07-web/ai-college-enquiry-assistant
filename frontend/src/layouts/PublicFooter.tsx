@@ -3,38 +3,33 @@ import { Link } from 'react-router';
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-border bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="border-t border-border bg-white">
+      <div className="mx-auto max-w-screen-2xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1 — Brand */}
           <div className="space-y-3">
             <Link
               to="/"
-              className="inline-flex items-center gap-2.5 rounded-xl py-1 text-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex items-center gap-2.5 rounded-[10px] py-1 text-foreground transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
-                <GraduationCap className="h-4.5 w-4.5" aria-hidden="true" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary text-white">
+                <GraduationCap className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold tracking-tight text-foreground">
+                <p className="text-[15px] font-semibold tracking-tight text-foreground">
                   College Enquiry Assistant
-                </p>
-                <p className="text-[11px] font-medium text-muted-foreground">
-                  AI-powered multi-college enquiry platform
                 </p>
               </div>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-              Explore participating institutions, compare programs and fees, get document-cited AI
-              answers, and submit verified admissions enquiries.
+              Verified multi-college admissions portal for source-cited document answers,
+              institutional comparisons, and trackable enquiries.
             </p>
           </div>
 
           {/* Column 2 — Explore */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Explore
-            </h2>
+            <h2 className="text-[13px] font-semibold text-foreground">Explore</h2>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link
@@ -73,9 +68,7 @@ export function PublicFooter() {
 
           {/* Column 3 — Platform */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Platform
-            </h2>
+            <h2 className="text-[13px] font-semibold text-foreground">Platform</h2>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link
@@ -114,9 +107,7 @@ export function PublicFooter() {
 
           {/* Column 4 — Support */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Support
-            </h2>
+            <h2 className="text-[13px] font-semibold text-foreground">Support</h2>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <Link
@@ -132,6 +123,14 @@ export function PublicFooter() {
                   className="rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/health"
+                  className="rounded-sm transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Check Backend Health
                 </Link>
               </li>
               <li>

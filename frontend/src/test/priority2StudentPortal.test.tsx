@@ -44,10 +44,12 @@ describe('Priority 2: Student Portal Polish & Landing Page Continuity', () => {
     renderWithAuth('/');
 
     expect(
-      await screen.findByRole('heading', { name: /Explore Colleges & Get Instant Answers/i }),
+      await screen.findByRole('heading', {
+        name: /Verified college answers, cited to the source page/i,
+      }),
     ).toBeInTheDocument();
     const main = screen.getByRole('main');
-    expect(within(main).getByRole('link', { name: /Ask AI Now/i })).toHaveAttribute(
+    expect(within(main).getByRole('link', { name: /Ask AI Assistant/i })).toHaveAttribute(
       'href',
       '/chat',
     );
@@ -98,6 +100,77 @@ describe('Priority 2: Student Portal Polish & Landing Page Continuity', () => {
                 question: 'B.Tech admission eligibility criteria?',
                 status: 'RESPONDED',
                 receivedAt: '2026-12-04T09:00:00Z',
+              },
+            ],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/student/saved-colleges', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: [
+            {
+              collegeId: 'mit-coe',
+              name: 'MIT College of Engineering',
+              status: 'ACTIVE',
+              savedAt: '2026-12-03T09:00:00Z',
+            },
+          ],
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/chat/history', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: [
+            {
+              conversationId: 'conv-recent',
+              collegeId: 'mit-coe',
+              collegeName: 'MIT College of Engineering',
+              title: 'Admissions Eligibility',
+              messageCount: 1,
+              createdAt: '2026-12-04T08:30:00Z',
+              updatedAt: '2026-12-04T09:00:00Z',
+            },
+          ],
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/chat/history/conv-recent', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            conversationId: 'conv-recent',
+            collegeId: 'mit-coe',
+            collegeName: 'MIT College of Engineering',
+            title: 'Admissions Eligibility',
+            createdAt: '2026-12-04T08:30:00Z',
+            updatedAt: '2026-12-04T09:00:00Z',
+            messages: [
+              {
+                messageId: 'answer-recent',
+                question: 'What are the B.Tech admission eligibility criteria?',
+                answer:
+                  'Applicants need 60 percent aggregate in Physics, Chemistry, and Mathematics.',
+                abstained: false,
+                citations: [
+                  {
+                    documentId: 'doc-admissions',
+                    documentName: 'admissions-guide.pdf',
+                    chunkId: 'chunk-admissions',
+                    chunkIndex: 2,
+                    pageNumber: 4,
+                    excerpt: 'Applicants must meet the published minimum subject requirements.',
+                    score: 0.94,
+                  },
+                ],
+                helpfulFeedback: null,
+                latencyMs: 120,
+                createdAt: '2026-12-04T09:00:00Z',
               },
             ],
           },
@@ -156,33 +229,40 @@ describe('Priority 2: Student Portal Polish & Landing Page Continuity', () => {
     renderWithAuth('/student/dashboard');
 
     expect(await screen.findByRole('heading', { name: /Student Dashboard/i })).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /Assalamu Alaikum, Arjun Kumar/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Here's your enquiry activity and saved colleges\./i),
-    ).toBeInTheDocument();
-
     const main = screen.getByRole('main');
-    expect(within(main).getByText('My Enquiries')).toBeInTheDocument();
+    expect(within(main).getByText(/Arjun Kumar/i)).toBeInTheDocument();
+    expect(within(main).getByText(/Admissions enquiries, saved institutions/i)).toBeInTheDocument();
+    expect(within(main).getByText('Total Enquiries')).toBeInTheDocument();
     expect(within(main).getByText('7')).toBeInTheDocument();
-    expect(within(main).getByText('Responses')).toBeInTheDocument();
+    expect(within(main).getByText('Official Replies')).toBeInTheDocument();
     // Uses authoritative respondedEnquiriesCount (4), NOT totalEnquiries - openEnquiries (2)
     expect(within(main).getByText('4')).toBeInTheDocument();
-    expect(within(main).getByText('AI Chats')).toBeInTheDocument();
+    expect(within(main).getByText('AI Conversations')).toBeInTheDocument();
     expect(within(main).getByText('12')).toBeInTheDocument();
     expect(within(main).getByRole('link', { name: /Start Chat/i })).toHaveAttribute(
       'href',
       '/chat',
     );
-    expect(within(main).getByText('Quick Actions')).toBeInTheDocument();
-    expect(screen.getByText('Profile & Vault')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Help & Support/i })).toHaveAttribute(
+    expect(await screen.findByRole('heading', { name: 'Saved colleges' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /MIT College of EngineeringSaved/ })).toHaveAttribute(
       'href',
-      '/enquiries/track',
+      '/colleges/mit-coe',
     );
+    expect(await screen.findByRole('heading', { name: 'Recent AI answer' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Applicants need 60 percent aggregate in Physics, Chemistry, and Mathematics.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('admissions-guide.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Page 4')).toBeInTheDocument();
+    expect(within(main).getByText('Quick Actions')).toBeInTheDocument();
+    expect(screen.getByText('Account & Documents')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Help Centre/i })).toHaveAttribute('href', '/help');
 
-    const recentLink = within(main).getByRole('link', { name: /mit-coe · ADMISSIONS/i });
+    const recentLink = within(main).getByRole('link', {
+      name: /MIT College of Engineering · ADMISSIONS/i,
+    });
     await user.click(recentLink);
 
     expect(await screen.findByText(/Minimum 60 percent aggregate in PCM/i)).toBeInTheDocument();

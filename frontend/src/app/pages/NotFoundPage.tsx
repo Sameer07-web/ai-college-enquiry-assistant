@@ -11,8 +11,8 @@ export function NotFoundPage() {
           <Compass className="h-7 w-7" aria-hidden="true" />
         </div>
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">404 Error</p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <p className="text-xs font-semibold text-primary">404 Error</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Page not found
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">

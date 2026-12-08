@@ -6,6 +6,7 @@ import {
   Building2,
   FileText,
   FolderLock,
+  HelpCircle,
   History,
   Home,
   Inbox,
@@ -66,16 +67,26 @@ export const primaryNavItems: readonly NavItem[] = [
   },
 ];
 
-export const studentNavItems: readonly NavItem[] = [
+export const studentPortalNavItems: readonly NavItem[] = [
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/enquiries', label: 'My Enquiries', icon: MessageSquareText },
   { to: '/student/saved-colleges', label: 'Saved Colleges', icon: Bookmark },
   { to: '/colleges', label: 'Explore Colleges', icon: Building2 },
   { to: '/chat', label: 'AI Assistant', icon: Bot },
   { to: '/student/chat-history', label: 'AI Chat History', icon: History },
+];
+
+export const studentAccountNavItems: readonly NavItem[] = [
   { to: '/student/documents', label: 'Personal Vault', icon: FolderLock },
   { to: '/student/profile', label: 'Academic Profile', icon: UserCircle },
   { to: '/student/settings', label: 'Account Settings', icon: Settings },
+  { to: '/enquiries/new', label: 'Submit Enquiry', icon: MessageSquarePlus },
+  { to: '/help', label: 'Help Centre', icon: HelpCircle },
+];
+
+export const studentNavItems: readonly NavItem[] = [
+  ...studentPortalNavItems,
+  ...studentAccountNavItems,
 ];
 
 export const adminNavItems: readonly NavItem[] = [
@@ -90,22 +101,21 @@ export const adminNavItems: readonly NavItem[] = [
 ];
 
 export const platformNavItems: readonly NavItem[] = [
-  { to: '/platform', label: 'Platform Console', icon: ShieldCheck },
+  { to: '/platform', label: 'Platform Console', icon: ShieldCheck, end: true },
+  { to: '/platform/rag-evaluation', label: 'RAG Evaluation', icon: Activity },
 ];
 
 const routeContextEntries: ReadonlyArray<{ path: string; context: RouteContext }> = [
   { path: '/', context: { section: 'Platform', pageTitle: 'Overview' } },
+  { path: '/about', context: { section: 'Platform', pageTitle: 'About Us' } },
   { path: '/colleges', context: { section: 'Platform', pageTitle: 'Explore Colleges' } },
   { path: '/colleges/compare', context: { section: 'Platform', pageTitle: 'Compare Colleges' } },
   {
     path: '/colleges/:collegeSlug',
     context: { section: 'Platform', pageTitle: 'College Profile' },
   },
-  { path: '/colleges/compare', context: { section: 'Platform', pageTitle: 'Compare Colleges' } },
-  {
-    path: '/colleges/:collegeSlug',
-    context: { section: 'Platform', pageTitle: 'College Profile' },
-  },
+  { path: '/help', context: { section: 'Support', pageTitle: 'Help Centre' } },
+  { path: '/contact', context: { section: 'Support', pageTitle: 'Contact Us' } },
   { path: '/login', context: { section: 'Account', pageTitle: 'Sign In' } },
   { path: '/register', context: { section: 'Account', pageTitle: 'Register' } },
   { path: '/forgot-password', context: { section: 'Account', pageTitle: 'Forgot Password' } },
@@ -151,6 +161,10 @@ const routeContextEntries: ReadonlyArray<{ path: string; context: RouteContext }
   },
   { path: '/admin/settings', context: { section: 'College Admin', pageTitle: 'AI Settings' } },
   { path: '/platform', context: { section: 'Super Admin', pageTitle: 'Platform Console' } },
+  {
+    path: '/platform/rag-evaluation',
+    context: { section: 'Super Admin', pageTitle: 'RAG Evaluation & Reliability' },
+  },
 ];
 
 const NOT_FOUND_ROUTE_CONTEXT: RouteContext = {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   BarChart3,
@@ -15,10 +15,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingIndicator } from '@/components/feedback/LoadingIndicator';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
 import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
@@ -27,11 +29,21 @@ import {
   resolvePrimaryAdminMembership,
 } from '@/features/auth/membershipUtils';
 import { useAuth } from '@/features/auth/useAuth';
+import { formatProfileDate } from '@/features/colleges/collegeDisplay';
+import { normalizeApiError } from '@/services/api/apiErrors';
 import {
   fetchCollegeAnalytics,
   fetchCollegeDashboard,
+  searchCollegeEnquiries,
+  type AdminEnquirySummary,
   type TrendPoint,
 } from '@/services/api/adminApi';
+import {
+  listCollegeDocuments,
+  reprocessCollegeDocument,
+  type DocumentSummary,
+} from '@/services/api/documentsApi';
+import { getStatusBadgeVariant } from '@/utils/statusBadge';
 
 const shortDayFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -101,13 +113,6 @@ function EnquiryTrendChart({ points }: { points: TrendPoint[] }) {
       viewBox={`0 0 ${String(width)} ${String(height)}`}
       className="h-48 w-full overflow-visible"
     >
-      <defs>
-        <linearGradient id="enquiryTrendFill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.01" />
-        </linearGradient>
-      </defs>
-
       {[0, 0.5, 1].map((ratio) => {
         const y = padTop + innerH - ratio * innerH;
         const tick = Math.round(ratio * maxCount);
@@ -118,21 +123,27 @@ function EnquiryTrendChart({ points }: { points: TrendPoint[] }) {
               x2={width - padX}
               y1={y}
               y2={y}
-              stroke="#e5e7eb"
+              stroke="var(--color-border)"
               strokeDasharray="3 3"
             />
-            <text x={padX - 6} y={y + 3} textAnchor="end" fontSize="10" fill="#6b7280">
+            <text
+              x={padX - 6}
+              y={y + 3}
+              textAnchor="end"
+              fontSize="11"
+              fill="var(--color-muted-foreground)"
+            >
               {tick}
             </text>
           </g>
         );
       })}
 
-      <polygon points={areaPoints} fill="url(#enquiryTrendFill)" />
+      <polygon points={areaPoints} fill="var(--color-primary-tint)" />
       {coords.length > 1 && (
         <polyline
           fill="none"
-          stroke="#7c3aed"
+          stroke="var(--color-primary)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -146,8 +157,8 @@ function EnquiryTrendChart({ points }: { points: TrendPoint[] }) {
           cx={c.x}
           cy={c.y}
           r="3.5"
-          fill="#ffffff"
-          stroke="#7c3aed"
+          fill="var(--color-surface)"
+          stroke="var(--color-primary)"
           strokeWidth="2"
         >
           <title>{`${formatTrendDate(c.date)}: ${String(c.count)} enquiry(s)`}</title>
@@ -155,7 +166,14 @@ function EnquiryTrendChart({ points }: { points: TrendPoint[] }) {
       ))}
 
       {labelPoints.map((c) => (
-        <text key={c.date} x={c.x} y={height - 6} textAnchor="middle" fontSize="10" fill="#6b7280">
+        <text
+          key={c.date}
+          x={c.x}
+          y={height - 6}
+          textAnchor="middle"
+          fontSize="11"
+          fill="var(--color-muted-foreground)"
+        >
           {formatTrendDate(c.date)}
         </text>
       ))}
@@ -165,6 +183,7 @@ function EnquiryTrendChart({ points }: { points: TrendPoint[] }) {
 
 export function AdminDashboardPage() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const eligibleMemberships = getEligibleAdminMemberships(user);
   const [selectedCollegeId, setSelectedCollegeId] = useState('');
   const activeMembership = resolvePrimaryAdminMembership(user, { selectedCollegeId });
@@ -182,6 +201,25 @@ export function AdminDashboardPage() {
     queryFn: () => fetchCollegeAnalytics(collegeSlug),
     enabled: Boolean(collegeSlug),
     retry: false,
+  });
+
+  const recentEnquiriesQuery = useQuery({
+    queryKey: ['admin', 'dashboard-recent-enquiries', collegeSlug],
+    queryFn: () => searchCollegeEnquiries(collegeSlug, { page: 0, size: 5 }),
+    enabled: Boolean(collegeSlug),
+  });
+
+  const documentsQuery = useQuery({
+    queryKey: ['admin', 'documents', collegeSlug],
+    queryFn: () => listCollegeDocuments(collegeSlug),
+    enabled: Boolean(collegeSlug && isCollegeAdmin),
+  });
+
+  const reprocessMutation = useMutation({
+    mutationFn: (documentId: string) => reprocessCollegeDocument(collegeSlug, documentId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'documents', collegeSlug] });
+    },
   });
 
   if (isLoading) {
@@ -247,7 +285,7 @@ export function AdminDashboardPage() {
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-2xl font-bold text-foreground">{data.totalEnquiries}</p>
+              <p className="text-2xl font-semibold text-foreground">{data.totalEnquiries}</p>
               <p className="mt-1 text-xs font-medium text-muted-foreground">Total Enquiries</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary-tint-border bg-primary-tint text-primary">
@@ -259,7 +297,9 @@ export function AdminDashboardPage() {
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="mt-0 text-2xl font-bold text-foreground">{data.respondedEnquiries}</p>
+              <p className="mt-0 text-2xl font-semibold text-foreground">
+                {data.respondedEnquiries}
+              </p>
               <p className="mt-1 text-xs font-medium text-muted-foreground">Responded</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
@@ -271,7 +311,7 @@ export function AdminDashboardPage() {
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-2xl font-bold text-foreground">{inReviewCount}</p>
+              <p className="text-2xl font-semibold text-foreground">{inReviewCount}</p>
               <p className="mt-1 text-xs font-medium text-muted-foreground">In Review</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
@@ -283,7 +323,7 @@ export function AdminDashboardPage() {
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
+              <p className="text-2xl font-semibold text-foreground">{pendingCount}</p>
               <p className="mt-1 text-xs font-medium text-muted-foreground">Pending</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700">
@@ -317,7 +357,21 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            <EnquiryTrendChart points={analyticsQuery.data?.enquiryTrend ?? []} />
+            {analyticsQuery.isLoading ? (
+              <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                Loading enquiry trend...
+              </p>
+            ) : analyticsQuery.isError ? (
+              <ErrorState
+                title="Could not load enquiry trend"
+                message="Analytics data is temporarily unavailable."
+                onRetry={() => {
+                  void analyticsQuery.refetch();
+                }}
+              />
+            ) : (
+              <EnquiryTrendChart points={analyticsQuery.data?.enquiryTrend ?? []} />
+            )}
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -413,6 +467,162 @@ export function AdminDashboardPage() {
             </Link>
           </div>
         </Card>
+      </div>
+
+      <div className={`grid items-start gap-6 ${isCollegeAdmin ? 'lg:grid-cols-2' : ''}`}>
+        <Card className="min-w-0 space-y-4 p-5 shadow-card sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Recent enquiries</h2>
+              <p className="text-xs text-muted-foreground">
+                The latest items in this college's enquiry queue
+              </p>
+            </div>
+            <Link
+              to="/admin/enquiries"
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+            >
+              Open queue
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {recentEnquiriesQuery.isLoading ? (
+            <p role="status" className="py-4 text-sm text-muted-foreground">
+              Loading recent enquiries...
+            </p>
+          ) : recentEnquiriesQuery.isError ? (
+            <ErrorState
+              title="Could not load recent enquiries"
+              message="The enquiry queue summary is temporarily unavailable."
+              onRetry={() => {
+                void recentEnquiriesQuery.refetch();
+              }}
+            />
+          ) : (recentEnquiriesQuery.data?.items.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No enquiries in the queue"
+              description="New student enquiries will appear here."
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {(recentEnquiriesQuery.data?.items ?? []).map((enquiry: AdminEnquirySummary) => (
+                <li key={enquiry.enquiryId}>
+                  <Link
+                    to={`/admin/enquiries?enquiryId=${encodeURIComponent(enquiry.enquiryId)}`}
+                    className="flex min-h-14 items-start justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:items-center"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block line-clamp-2 text-sm font-medium text-foreground">
+                        {enquiry.question}
+                      </span>
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {enquiry.studentName} · {formatProfileDate(enquiry.receivedAt)}
+                      </span>
+                    </span>
+                    <Badge variant={getStatusBadgeVariant(enquiry.status)} size="sm">
+                      {enquiry.status}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        {isCollegeAdmin && (
+          <Card className="min-w-0 space-y-4 p-5 shadow-card sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">Knowledge base status</h2>
+                <p className="text-xs text-muted-foreground">Recent document processing results</p>
+              </div>
+              <Link
+                to="/admin/documents"
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                Manage documents
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {reprocessMutation.isError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              >
+                {normalizeApiError(reprocessMutation.error).message}
+              </p>
+            )}
+
+            {documentsQuery.isLoading ? (
+              <p role="status" className="py-4 text-sm text-muted-foreground">
+                Loading document status...
+              </p>
+            ) : documentsQuery.isError ? (
+              <ErrorState
+                title="Could not load document status"
+                message="The college knowledge base is temporarily unavailable."
+                onRetry={() => {
+                  void documentsQuery.refetch();
+                }}
+              />
+            ) : (documentsQuery.data?.length ?? 0) === 0 ? (
+              <EmptyState
+                title="No knowledge-base documents"
+                description="Upload an approved college document to make it available to the assistant."
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {[...(documentsQuery.data ?? [])]
+                  .sort((left: DocumentSummary, right: DocumentSummary) => {
+                    return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
+                  })
+                  .slice(0, 4)
+                  .map((document) => (
+                    <li
+                      key={document.documentId}
+                      className="flex flex-wrap items-start justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="max-w-full truncate text-sm font-medium text-foreground">
+                            {document.filename}
+                          </p>
+                          <Badge variant={getStatusBadgeVariant(document.status)} size="sm">
+                            {document.status}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {document.category} · Updated {formatProfileDate(document.updatedAt)}
+                        </p>
+                        {document.status === 'FAILED' && document.errorMessage && (
+                          <p className="mt-2 text-xs text-destructive">{document.errorMessage}</p>
+                        )}
+                      </div>
+                      {document.status === 'FAILED' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={reprocessMutation.isPending}
+                          isLoading={
+                            reprocessMutation.isPending &&
+                            reprocessMutation.variables === document.documentId
+                          }
+                          onClick={() => {
+                            reprocessMutation.mutate(document.documentId);
+                          }}
+                        >
+                          Retry indexing
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </Card>
+        )}
       </div>
     </div>
   );

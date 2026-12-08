@@ -5,8 +5,6 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-college_enquiry}
-      MYSQL_USER: ${MYSQL_USER:-college_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_local_only}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root_local_only}
     ports:
       - "${MYSQL_PORT:-3306}:3306"

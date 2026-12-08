@@ -63,7 +63,7 @@ export function RegisterPage() {
         email: values.email,
         password: values.password,
       });
-      setSuccessMessage('Account created! Check your email to verify your address, or sign in.');
+      setSuccessMessage('Account created. Check your email to verify your address, or sign in.');
       redirectTimerRef.current = window.setTimeout(() => {
         void navigate('/login');
       }, 1500);
@@ -77,15 +77,15 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border border-primary-tint-border/80 bg-linear-to-br from-primary-tint/70 via-surface-subtle to-primary/10 p-4 shadow-card sm:p-8">
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
       <div className="mx-auto max-w-md">
         <Card className="p-6 shadow-card sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <GraduationCap className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Create Your Account
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Create your account
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Register to track enquiries, save colleges, and receive official replies.

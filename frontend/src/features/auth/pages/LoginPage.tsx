@@ -18,6 +18,92 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+interface RedirectDestination {
+  pathname: string;
+  search: string;
+  hash: string;
+}
+
+function getSafeRedirectDestination(state: unknown): RedirectDestination | null {
+  if (typeof state !== 'object' || state === null || !('from' in state)) {
+    return null;
+  }
+
+  const from = state.from;
+  let search = '';
+  let hash = '';
+
+  if (typeof from === 'string') {
+    if (!from.startsWith('/') || from.startsWith('//') || from.includes('\\')) {
+      return null;
+    }
+    try {
+      const destination = new URL(from, window.location.origin);
+      if (destination.origin !== window.location.origin) {
+        return null;
+      }
+      return {
+        pathname: destination.pathname,
+        search: destination.search,
+        hash: destination.hash,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  if (typeof from !== 'object' || from === null || !('pathname' in from)) {
+    return null;
+  }
+  if (typeof from.pathname !== 'string') {
+    return null;
+  }
+  const pathname = from.pathname;
+  if ('search' in from) {
+    if (typeof from.search !== 'string') {
+      return null;
+    }
+    search = from.search;
+  }
+  if ('hash' in from) {
+    if (typeof from.hash !== 'string') {
+      return null;
+    }
+    hash = from.hash;
+  }
+
+  const destinationText = `${pathname}${search}${hash}`;
+  const includesControlCharacter = Array.from(destinationText).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x20 || code === 0x7f;
+  });
+
+  if (
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname.includes('\\') ||
+    (search !== '' && !search.startsWith('?')) ||
+    (hash !== '' && !hash.startsWith('#')) ||
+    includesControlCharacter
+  ) {
+    return null;
+  }
+
+  try {
+    const destination = new URL(`${pathname}${search}${hash}`, window.location.origin);
+    if (destination.origin !== window.location.origin) {
+      return null;
+    }
+    return {
+      pathname: destination.pathname,
+      search: destination.search,
+      hash: destination.hash,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -25,7 +111,7 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
-  const from = (location.state as { from?: string } | null)?.from;
+  const from = getSafeRedirectDestination(location.state);
 
   const {
     register,
@@ -63,14 +149,14 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl border border-primary-tint-border/80 bg-linear-to-br from-primary-tint/70 via-surface-subtle to-primary/10 p-4 shadow-card sm:p-8">
+    <div className="mx-auto max-w-2xl p-4 sm:p-8">
       <div className="mx-auto max-w-md">
         <Card className="p-6 shadow-card sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary bg-linear-to-br from-accent to-primary text-primary-foreground shadow-primary">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <GraduationCap className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Welcome Back</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Sign in to access your student portal or college workspace.
             </p>

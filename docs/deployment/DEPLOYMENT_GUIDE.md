@@ -1,6 +1,8 @@
 # Deployment Guide — AI College Enquiry Assistant
 
-This guide covers building and deploying the full-stack application (MySQL 8.4, Qdrant, Spring Boot backend, React/Nginx frontend) in staging or production without modifying Flyway `V1`–`V9` or resetting existing volumes.
+This guide covers deploying the full-stack application (MySQL 8.4, Qdrant,
+Spring Boot backend, React/Nginx frontend) with separate runtime, migrator, and
+DBA database principals.
 
 ---
 
@@ -9,7 +11,8 @@ This guide covers building and deploying the full-stack application (MySQL 8.4, 
 - Docker Engine + Docker Compose v2
 - TLS-terminating reverse proxy (Nginx, Caddy, Traefik, or Cloud ALB) in front of `frontend` port `80`
 - Provisioned secrets (never commit `.env` to Git):
-  - `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`
+  - `MYSQL_DATABASE`, `MYSQL_ROOT_PASSWORD`
+  - `COLLEGE_APP_PASSWORD`, `COLLEGE_MIGRATOR_PASSWORD`
   - `AI_API_KEY` (when `AI_PROVIDER=openai`), `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL`
   - `MFA_ENCRYPTION_KEY` (minimum 16 chars; 32-byte random secret recommended)
   - `QDRANT_API_KEY`
@@ -57,19 +60,23 @@ docker compose --env-file .env.staging -f docs/deployment/docker-compose.prod.ym
 docker compose --env-file .env.staging -f docs/deployment/docker-compose.prod.yml up -d
 ```
 
-### What Happens on Startup
+### Deployment Ordering
 1. **MySQL 8.4** starts and passes `mysqladmin ping` healthcheck (`mysql_data` volume persisted).
 2. **Qdrant** starts and passes `/readyz` healthcheck (`qdrant_data` volume persisted).
-3. **Backend (`backend/Dockerfile`)** starts as non-root `appuser`, executes **additive Flyway migrations `V1`–`V9`** automatically (`baseline-on-migrate: false`, Hibernate `ddl-auto: validate`), initializes Qdrant schema (`QDRANT_INIT_SCHEMA=true`), and exposes `/api/v1/health` + `/actuator/health`.
-4. **Frontend (`frontend/Dockerfile` + `frontend/nginx.conf`)** serves the compiled Vite SPA and proxies `/api/` to `backend:8080`.
+3. Before migration, a DBA provisions the trusted `college_control.database_environment_identity` row (including `@@server_uuid`), creates the runtime, migrator, and bootstrap principals, installs the principal reconciler, and applies the controlled migration grants. See [DATABASE_SECURITY_AND_MIGRATIONS.md](./DATABASE_SECURITY_AND_MIGRATIONS.md).
+4. Execute the one-shot `migrator` service with `--profile migration` and verify Flyway history. The web service never runs Flyway and never receives migrator or bootstrap credentials.
+5. After V11/V12, have the DBA install the protected bootstrap procedures/triggers and apply runtime/bootstrap grants. Invoke the interactive `bootstrap` Compose profile only as a separate approved operation; it is not part of normal deployment.
+6. **Backend (`backend/Dockerfile`)** starts as non-root `appuser` with `college_app`, validates the existing schema (`ddl-auto: validate`), initializes Qdrant schema (`QDRANT_INIT_SCHEMA=true`), and exposes `/api/v1/health` + `/actuator/health`.
+7. **Frontend (`frontend/Dockerfile` + `frontend/nginx.conf`)** serves the compiled Vite SPA and proxies `/api/` to `backend:8080`.
 
 ---
 
 ## 5. Database Migration Strategy
 
-- All schema changes MUST be added as new versioned Flyway scripts (`V10__...sql`, `V11__...sql`) in `backend/src/main/resources/db/migration/`.
-- Never edit or delete `V1`–`V9` after deployment (checksum validation will fail fast).
+- All schema changes MUST be added as new versioned Flyway scripts in `backend/src/main/resources/db/migration/`.
+- Never edit or delete an applied migration (checksum validation will fail fast).
 - Always take a MySQL backup before rolling out a release containing a new Flyway migration.
+- Execute migrations only with the dedicated one-shot `college_migrator` job. Never add migrator credentials to the web service.
 
 ---
 

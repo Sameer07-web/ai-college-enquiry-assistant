@@ -39,9 +39,8 @@ export interface EnquiryResponse {
 }
 
 /**
- * Planned request contract for privacy-hardened public enquiry tracking
- * (POST /api/v1/enquiries/track) using an opaque tracking token in the POST body.
- * Token must never be placed in URL query parameters.
+ * Privacy-hardened public enquiry tracking request. The opaque tracking token
+ * is sent in the POST body and must never be placed in URL query parameters.
  */
 export interface SecureEnquiryTrackingRequest {
   enquiryId: string;
