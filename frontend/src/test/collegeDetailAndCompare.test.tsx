@@ -153,52 +153,70 @@ describe('Public College Detail (/colleges/:collegeSlug) & Side-by-Side Compare 
           timestamp: new Date().toISOString(),
         }),
       ),
-      http.get('/api/v1/colleges/compare', () =>
+      http.get('/api/v1/public/colleges/mit-coe', () =>
         HttpResponse.json({
           success: true,
           message: 'OK',
-          data: [
-            {
-              collegeId: 'mit-coe',
-              name: 'MIT College of Engineering',
-              status: 'ACTIVE',
-              assistantName: 'MIT Admissions Guide',
-              totalIndexedDocuments: 2,
-              coursesDocumentsCount: 1,
-              feesDocumentsCount: 1,
-              admissionsDocumentsCount: 0,
-              scholarshipsDocumentsCount: 0,
-              hostelDocumentsCount: 0,
-              coursesHighlights: [
-                {
-                  documentId: 'doc-c1',
-                  filename: 'mit-courses.pdf',
-                  category: 'COURSES',
-                  pageCount: 3,
-                  chunkCount: 1,
-                  excerpt: 'B.Tech Computer Science and AI.',
-                  updatedAt: '2026-12-05T10:00:00Z',
-                },
-              ],
-              feesHighlights: [],
-              updatedAt: '2026-12-05T10:00:00Z',
-            },
-            {
-              collegeId: 'stanford-eng',
-              name: 'Stanford Engineering',
-              status: 'ACTIVE',
-              assistantName: 'AI Enquiry Assistant',
-              totalIndexedDocuments: 0,
-              coursesDocumentsCount: 0,
-              feesDocumentsCount: 0,
-              admissionsDocumentsCount: 0,
-              scholarshipsDocumentsCount: 0,
-              hostelDocumentsCount: 0,
-              coursesHighlights: [],
-              feesHighlights: [],
-              updatedAt: '2026-12-05T10:00:00Z',
-            },
-          ],
+          data: {
+            slug: 'mit-coe',
+            name: 'MIT College of Engineering',
+            status: 'ACTIVE',
+            officialWebsite: 'https://mitcoe.example.edu',
+            state: 'Maharashtra',
+            district: 'Pune',
+            city: 'Pune',
+            address: null,
+            institutionType: 'Private',
+            affiliatedUniversity: 'SPPU',
+            accreditation: 'NAAC A+',
+            verificationStatus: 'VERIFIED',
+            courses: [
+              {
+                courseName: 'B.Tech CSE',
+                degree: 'B.Tech',
+                branch: 'CSE',
+                duration: '4 Years',
+                eligibility: '10+2',
+                intake: 120,
+                verificationStatus: 'VERIFIED',
+                fees: [
+                  {
+                    feeCategory: 'GENERAL',
+                    tuitionFee: 120000,
+                    hostelFee: 45000,
+                    currency: 'INR',
+                    academicYear: '2025-26',
+                    verificationStatus: 'VERIFIED',
+                    sourceUrl: 'https://mitcoe.example.edu/fees',
+                  },
+                ],
+              },
+            ],
+            sources: [],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/public/colleges/stanford-eng', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            slug: 'stanford-eng',
+            name: 'Stanford Engineering',
+            status: 'ACTIVE',
+            officialWebsite: null,
+            state: null,
+            district: null,
+            city: null,
+            address: null,
+            institutionType: null,
+            affiliatedUniversity: null,
+            accreditation: null,
+            verificationStatus: null,
+            courses: [],
+            sources: [],
+          },
           timestamp: new Date().toISOString(),
         }),
       ),
@@ -222,9 +240,197 @@ describe('Public College Detail (/colleges/:collegeSlug) & Side-by-Side Compare 
 
     expect(await screen.findByRole('heading', { name: 'Compare Colleges' })).toBeInTheDocument();
     const table = await screen.findByRole('table');
-    expect(within(table).getByText('MIT Admissions Guide')).toBeInTheDocument();
-    expect(within(table).getByText('mit-courses.pdf')).toBeInTheDocument();
-    expect(within(table).getAllByText('Not published yet').length).toBeGreaterThanOrEqual(2);
+    expect(within(table).getByText('MIT College of Engineering')).toBeInTheDocument();
+    expect(within(table).getByText('Stanford Engineering')).toBeInTheDocument();
+    expect(within(table).getByText(/1,20,000/)).toBeInTheDocument();
+    expect(within(table).getAllByText('Not published yet').length).toBeGreaterThanOrEqual(1);
+    expect(within(table).getAllByText('Not listed').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('compares 4 anonymous public colleges in order with nested fees, multiple fee records, and missing optional fields', async () => {
+    const makeDetail = (
+      slug: string,
+      name: string,
+      opts: {
+        city?: string | null;
+        state?: string | null;
+        courses?: Array<{
+          courseName: string;
+          degree: string;
+          fees: Array<{
+            feeCategory: string;
+            tuitionFee: number | null;
+            hostelFee: number | null;
+            currency: string;
+            academicYear: string;
+          }>;
+        }>;
+      } = {},
+    ) => ({
+      slug,
+      name,
+      status: 'ACTIVE',
+      officialWebsite: opts.city ? `https://${slug}.edu.in` : null,
+      state: opts.state ?? null,
+      district: null,
+      city: opts.city ?? null,
+      address: null,
+      institutionType: opts.city ? 'Autonomous' : null,
+      affiliatedUniversity: opts.city ? 'Osmania University' : null,
+      accreditation: opts.city ? 'NAAC A+' : null,
+      verificationStatus: 'VERIFIED',
+      courses: (opts.courses ?? []).map((c) => ({
+        courseName: c.courseName,
+        degree: c.degree,
+        branch: null,
+        duration: '4 Years',
+        eligibility: null,
+        intake: 60,
+        verificationStatus: 'VERIFIED',
+        fees: c.fees.map((f) => ({
+          ...f,
+          verificationStatus: 'VERIFIED',
+          sourceUrl: 'https://example.edu/fees',
+        })),
+      })),
+      sources: [],
+    });
+
+    server.use(
+      http.get('/api/v1/auth/me', () => new HttpResponse(null, { status: 401 })),
+      http.get('/api/v1/colleges/active', () =>
+        HttpResponse.json({ success: true, message: 'OK', data: [], timestamp: new Date().toISOString() }),
+      ),
+      http.get('/api/v1/public/colleges', () =>
+        HttpResponse.json({ success: true, message: 'OK', data: [], timestamp: new Date().toISOString() }),
+      ),
+      http.get('/api/v1/public/colleges/cbit-hyderabad', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: makeDetail('cbit-hyderabad', 'CBIT Hyderabad', {
+            city: 'Hyderabad',
+            state: 'Telangana',
+            courses: [
+              {
+                courseName: 'B.E. CSE',
+                degree: 'B.E.',
+                fees: [
+                  {
+                    feeCategory: 'CONVENOR',
+                    tuitionFee: 140000,
+                    hostelFee: null,
+                    currency: 'INR',
+                    academicYear: '2025-26',
+                  },
+                  {
+                    feeCategory: 'MANAGEMENT',
+                    tuitionFee: 320000,
+                    hostelFee: 90000,
+                    currency: 'INR',
+                    academicYear: '2025-26',
+                  },
+                ],
+              },
+            ],
+          }),
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/public/colleges/gdc-begumpet-women', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: makeDetail('gdc-begumpet-women', 'GDC Begumpet Women', {
+            city: 'Hyderabad',
+            state: 'Telangana',
+            courses: [{ courseName: 'B.Sc. Computer Science', degree: 'B.Sc.', fees: [] }],
+          }),
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/public/colleges/govt-college-of-nursing-hyderabad', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: makeDetail('govt-college-of-nursing-hyderabad', 'Govt College of Nursing Hyderabad'),
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/public/colleges/griet-hyderabad', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: makeDetail('griet-hyderabad', 'GRIET Hyderabad', {
+            city: 'Hyderabad',
+            state: 'Telangana',
+            courses: [],
+          }),
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+    );
+
+    renderPublicRoute(
+      '/colleges/compare?collegeIds=cbit-hyderabad,gdc-begumpet-women,govt-college-of-nursing-hyderabad,griet-hyderabad',
+    );
+
+    const table = await screen.findByRole('table');
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.slice(1).map((h) => h.textContent)).toEqual([
+      expect.stringContaining('CBIT Hyderabad'),
+      expect.stringContaining('GDC Begumpet Women'),
+      expect.stringContaining('Govt College of Nursing Hyderabad'),
+      expect.stringContaining('GRIET Hyderabad'),
+    ]);
+    expect(within(table).getByText(/1,40,000/)).toBeInTheDocument();
+    expect(within(table).getByText(/3,20,000/)).toBeInTheDocument();
+    expect(within(table).getAllByText('Not published yet').length).toBeGreaterThanOrEqual(3);
+    expect(within(table).getAllByText('Not listed').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('fails fast with error state when one of the selected colleges returns 404 (partial API failure)', async () => {
+    server.use(
+      http.get('/api/v1/auth/me', () => new HttpResponse(null, { status: 401 })),
+      http.get('/api/v1/colleges/active', () =>
+        HttpResponse.json({ success: true, message: 'OK', data: [], timestamp: new Date().toISOString() }),
+      ),
+      http.get('/api/v1/public/colleges', () =>
+        HttpResponse.json({ success: true, message: 'OK', data: [], timestamp: new Date().toISOString() }),
+      ),
+      http.get('/api/v1/public/colleges/cbit-hyderabad', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            slug: 'cbit-hyderabad',
+            name: 'CBIT Hyderabad',
+            status: 'ACTIVE',
+            officialWebsite: null,
+            state: null,
+            district: null,
+            city: null,
+            address: null,
+            institutionType: null,
+            affiliatedUniversity: null,
+            accreditation: null,
+            verificationStatus: null,
+            courses: [],
+            sources: [],
+          },
+          timestamp: new Date().toISOString(),
+        }),
+      ),
+      http.get('/api/v1/public/colleges/missing-college', () =>
+        HttpResponse.json(
+          { success: false, message: 'Public college not found', data: null },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    renderPublicRoute('/colleges/compare?collegeIds=cbit-hyderabad,missing-college');
+    expect(await screen.findByText('Could not compare selected colleges')).toBeInTheDocument();
   });
 
   it('supports interactive category coverage filtering, Explorer tabs, null excerpts, and document metadata on /colleges/:collegeSlug', async () => {

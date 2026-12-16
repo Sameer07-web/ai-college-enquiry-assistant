@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Bot, GitCompare, Plus, X } from 'lucide-react';
+import { ArrowLeft, Bot, ExternalLink, GitCompare, Plus, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -11,11 +11,11 @@ import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
 import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
+import { comparePublicCatalog, listPublicCatalog } from '@/features/colleges/publicCatalogApi';
 import {
   comparePublicColleges,
   fetchActiveColleges,
   type PublicCollegeComparisonItem,
-  type PublicCollegeDocumentSection,
 } from '@/services/api/studentApi';
 
 const MAX_COMPARE_COLLEGES = 4;
@@ -36,29 +36,73 @@ function parseCollegeIdsParam(rawParam: string | null): string[] {
   return result;
 }
 
-function HighlightList({
-  docs,
-  emptyLabel,
-}: {
-  docs: PublicCollegeDocumentSection[];
-  emptyLabel: string;
-}) {
-  if (docs.length === 0) {
-    return <span className="text-xs italic text-muted-foreground">{emptyLabel}</span>;
+function formatLocation(item: PublicCollegeComparisonItem): string {
+  const parts = [item.city, item.state].filter((p): p is string => Boolean(p && p.trim()));
+  return parts.length > 0 ? parts.join(', ') : 'Not listed';
+}
+
+function formatFeeAmount(amount: number | null, currency: string): string {
+  if (amount === null) {
+    return 'N/A';
+  }
+  return `${currency} ${amount.toLocaleString('en-IN')}`;
+}
+
+function CoursesList({ item }: { item: PublicCollegeComparisonItem }) {
+  if (item.courses.length === 0) {
+    return <span className="text-xs italic text-muted-foreground">No courses listed yet</span>;
   }
   return (
-    <ul className="space-y-2 text-xs">
-      {docs.map((doc) => (
+    <ul className="space-y-1.5 text-xs">
+      {item.courses.slice(0, 4).map((course, idx) => (
         <li
-          key={doc.documentId}
-          className="rounded-lg border border-border bg-surface-subtle p-2.5"
+          key={`${course.courseName}-${String(idx)}`}
+          className="rounded-lg border border-border bg-surface-subtle p-2"
         >
-          <p className="font-semibold text-foreground">{doc.filename}</p>
-          {doc.excerpt && (
-            <p className="mt-1 line-clamp-3 leading-relaxed text-muted-foreground">{doc.excerpt}</p>
-          )}
+          <p className="font-semibold text-foreground">{course.courseName}</p>
+          <p className="text-muted-foreground">
+            {course.degree}
+            {course.duration ? ` · ${course.duration}` : ''}
+          </p>
         </li>
       ))}
+      {item.courses.length > 4 && (
+        <li className="text-muted-foreground">+{item.courses.length - 4} more courses</li>
+      )}
+    </ul>
+  );
+}
+
+function FeesList({ item }: { item: PublicCollegeComparisonItem }) {
+  const courseFees = item.courses.flatMap((course) =>
+    course.fees.map((fee) => ({
+      courseName: course.courseName,
+      ...fee,
+    })),
+  );
+  if (courseFees.length === 0) {
+    return <span className="text-xs italic text-muted-foreground">Not published yet</span>;
+  }
+  return (
+    <ul className="space-y-1.5 text-xs">
+      {courseFees.slice(0, 4).map((fee, idx) => (
+        <li
+          key={`${fee.courseName}-${fee.feeCategory}-${String(idx)}`}
+          className="rounded-lg border border-border bg-surface-subtle p-2"
+        >
+          <p className="font-semibold text-foreground">{fee.courseName}</p>
+          <p className="text-muted-foreground">
+            {fee.feeCategory}: {formatFeeAmount(fee.tuitionFee, fee.currency)}
+            {fee.hostelFee !== null
+              ? ` · Hostel: ${formatFeeAmount(fee.hostelFee, fee.currency)}`
+              : ''}
+            {fee.academicYear ? ` (${fee.academicYear})` : ''}
+          </p>
+        </li>
+      ))}
+      {courseFees.length > 4 && (
+        <li className="text-muted-foreground">+{courseFees.length - 4} more fee records</li>
+      )}
     </ul>
   );
 }
@@ -78,36 +122,56 @@ function MobileComparisonCard({ item }: { item: PublicCollegeComparisonItem }) {
 
       <dl className="grid grid-cols-2 gap-3 text-xs">
         <div className="rounded-lg border border-border bg-surface-subtle p-2.5">
-          <dt className="text-muted-foreground">AI Assistant</dt>
-          <dd className="mt-0.5 font-semibold text-foreground">{item.assistantName}</dd>
+          <dt className="text-muted-foreground">Location</dt>
+          <dd className="mt-0.5 font-semibold text-foreground">{formatLocation(item)}</dd>
         </div>
         <div className="rounded-lg border border-border bg-surface-subtle p-2.5">
-          <dt className="text-muted-foreground">Verified Docs</dt>
-          <dd className="mt-0.5 font-semibold text-foreground">{item.totalIndexedDocuments}</dd>
-        </div>
-        <div className="rounded-lg border border-border bg-surface-subtle p-2.5">
-          <dt className="text-muted-foreground">Courses / Fees</dt>
+          <dt className="text-muted-foreground">Institution Type</dt>
           <dd className="mt-0.5 font-semibold text-foreground">
-            {item.coursesDocumentsCount} / {item.feesDocumentsCount}
+            {item.institutionType ?? 'Not listed'}
           </dd>
         </div>
         <div className="rounded-lg border border-border bg-surface-subtle p-2.5">
-          <dt className="text-muted-foreground">Adm / Sch / Hostel</dt>
+          <dt className="text-muted-foreground">Affiliated University</dt>
           <dd className="mt-0.5 font-semibold text-foreground">
-            {item.admissionsDocumentsCount} / {item.scholarshipsDocumentsCount} /{' '}
-            {item.hostelDocumentsCount}
+            {item.affiliatedUniversity ?? 'Not listed'}
+          </dd>
+        </div>
+        <div className="rounded-lg border border-border bg-surface-subtle p-2.5">
+          <dt className="text-muted-foreground">Accreditation</dt>
+          <dd className="mt-0.5 font-semibold text-foreground">
+            {item.accreditation ?? 'Not listed'}
           </dd>
         </div>
       </dl>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground">Courses Highlights</p>
-        <HighlightList docs={item.coursesHighlights} emptyLabel="Not published yet" />
+        <p className="text-xs font-semibold text-muted-foreground">
+          Courses Offered ({item.courses.length})
+        </p>
+        <CoursesList item={item} />
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground">Fees Highlights</p>
-        <HighlightList docs={item.feesHighlights} emptyLabel="Not published yet" />
+        <p className="text-xs font-semibold text-muted-foreground">Course-Level Fees</p>
+        <FeesList item={item} />
+      </div>
+
+      <div className="text-xs">
+        <span className="font-semibold text-muted-foreground">Official Website: </span>
+        {item.officialWebsite ? (
+          <a
+            href={item.officialWebsite}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+          >
+            <span>{item.officialWebsite}</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        ) : (
+          <span className="italic text-muted-foreground">Not listed</span>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
@@ -144,13 +208,34 @@ export function CollegeComparePage() {
 
   const activeCollegesQuery = useQuery({
     queryKey: ['colleges', 'active'],
-    queryFn: fetchActiveColleges,
+    queryFn: async () => {
+      const [tenants, publics] = await Promise.all([
+        fetchActiveColleges(),
+        listPublicCatalog().catch(() => []),
+      ]);
+      const seen = new Set(tenants.map((t) => t.collegeId));
+      const merged = [...tenants];
+      for (const pub of publics) {
+        if (!seen.has(pub.slug)) {
+          seen.add(pub.slug);
+          merged.push({ collegeId: pub.slug, name: pub.name, status: 'ACTIVE' });
+        }
+      }
+      return merged;
+    },
   });
 
   const compareQuery = useQuery({
     queryKey: ['colleges', 'compare', selectedIds],
     queryFn: () => comparePublicColleges(selectedIds),
     enabled: selectedIds.length >= 1,
+    retry: false,
+  });
+
+  useQuery({
+    queryKey: ['public-catalog', 'compare', selectedIds],
+    queryFn: () => comparePublicCatalog(selectedIds),
+    enabled: selectedIds.length >= 1 && compareQuery.isError,
     retry: false,
   });
 
@@ -330,75 +415,94 @@ export function CollegeComparePage() {
                     ))}
                   </tr>
                   <tr>
-                    <td className="px-4 py-3 font-medium text-muted-foreground">AI Assistant</td>
+                    <td className="px-4 py-3 font-medium text-muted-foreground">Location</td>
                     {comparedItems.map((item) => (
-                      <td key={item.collegeId} className="px-4 py-3 font-medium text-foreground">
-                        {item.assistantName}
+                      <td key={item.collegeId} className="px-4 py-3 text-foreground">
+                        {formatLocation(item)}
                       </td>
                     ))}
                   </tr>
                   <tr>
                     <td className="px-4 py-3 font-medium text-muted-foreground">
-                      Total Verified Docs
+                      Institution Type
                     </td>
                     {comparedItems.map((item) => (
-                      <td key={item.collegeId} className="px-4 py-3 font-semibold text-foreground">
-                        {item.totalIndexedDocuments}
+                      <td key={item.collegeId} className="px-4 py-3 text-foreground">
+                        {item.institutionType ?? (
+                          <span className="text-xs italic text-muted-foreground">Not listed</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-muted-foreground">
+                      Affiliated University
+                    </td>
+                    {comparedItems.map((item) => (
+                      <td key={item.collegeId} className="px-4 py-3 text-foreground">
+                        {item.affiliatedUniversity ?? (
+                          <span className="text-xs italic text-muted-foreground">Not listed</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-muted-foreground">Accreditation</td>
+                    {comparedItems.map((item) => (
+                      <td key={item.collegeId} className="px-4 py-3 text-foreground">
+                        {item.accreditation ?? (
+                          <span className="text-xs italic text-muted-foreground">Not listed</span>
+                        )}
                       </td>
                     ))}
                   </tr>
                   <tr>
                     <td className="px-4 py-3 align-top font-medium text-muted-foreground">
-                      Courses Docs ({comparedItems.reduce((a, b) => a + b.coursesDocumentsCount, 0)}
-                      )
+                      Courses Offered
                     </td>
                     {comparedItems.map((item) => (
                       <td key={item.collegeId} className="px-4 py-3 align-top">
                         <div className="space-y-2">
                           <Badge
-                            variant={item.coursesDocumentsCount > 0 ? 'primary' : 'neutral'}
+                            variant={item.courses.length > 0 ? 'primary' : 'neutral'}
                             size="sm"
                           >
-                            {item.coursesDocumentsCount} Published
+                            {item.courses.length} Listed
                           </Badge>
-                          <HighlightList
-                            docs={item.coursesHighlights}
-                            emptyLabel="Not published yet"
-                          />
+                          <CoursesList item={item} />
                         </div>
                       </td>
                     ))}
                   </tr>
                   <tr>
                     <td className="px-4 py-3 align-top font-medium text-muted-foreground">
-                      Fees Docs ({comparedItems.reduce((a, b) => a + b.feesDocumentsCount, 0)})
+                      Course-Level Fees
                     </td>
                     {comparedItems.map((item) => (
                       <td key={item.collegeId} className="px-4 py-3 align-top">
-                        <div className="space-y-2">
-                          <Badge
-                            variant={item.feesDocumentsCount > 0 ? 'primary' : 'neutral'}
-                            size="sm"
-                          >
-                            {item.feesDocumentsCount} Published
-                          </Badge>
-                          <HighlightList
-                            docs={item.feesHighlights}
-                            emptyLabel="Not published yet"
-                          />
-                        </div>
+                        <FeesList item={item} />
                       </td>
                     ))}
                   </tr>
                   <tr>
                     <td className="px-4 py-3 font-medium text-muted-foreground">
-                      Admissions / Scholarships / Hostel
+                      Official Website
                     </td>
                     {comparedItems.map((item) => (
-                      <td key={item.collegeId} className="px-4 py-3 text-xs text-foreground">
-                        {item.admissionsDocumentsCount} Admissions ·{' '}
-                        {item.scholarshipsDocumentsCount} Scholarships · {item.hostelDocumentsCount}{' '}
-                        Hostel
+                      <td key={item.collegeId} className="px-4 py-3 text-xs">
+                        {item.officialWebsite ? (
+                          <a
+                            href={item.officialWebsite}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
+                          >
+                            <span className="max-w-[180px] truncate">{item.officialWebsite}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="italic text-muted-foreground">Not listed</span>
+                        )}
                       </td>
                     ))}
                   </tr>

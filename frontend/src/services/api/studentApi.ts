@@ -2,6 +2,12 @@ import type { EnquiryResponse } from '@/features/enquiries/types/enquiry.types';
 import type { ApiResponse } from './apiTypes';
 import { ensureCsrfToken } from './authApi';
 import { httpClient, unwrapApiResponse } from './httpClient';
+import type {
+  PublicCatalogCourse,
+  PublicCatalogDetail,
+  PublicCatalogSource,
+  VerificationStatus,
+} from '@/features/colleges/publicCatalogApi';
 
 export interface StudentDashboardData {
   totalEnquiries: number;
@@ -81,18 +87,20 @@ export interface PublicCollegeDetail {
 
 export interface PublicCollegeComparisonItem {
   collegeId: string;
+  slug: string;
   name: string;
   status: string;
-  assistantName: string;
-  totalIndexedDocuments: number;
-  coursesDocumentsCount: number;
-  feesDocumentsCount: number;
-  admissionsDocumentsCount: number;
-  scholarshipsDocumentsCount: number;
-  hostelDocumentsCount: number;
-  coursesHighlights: PublicCollegeDocumentSection[];
-  feesHighlights: PublicCollegeDocumentSection[];
-  updatedAt: string;
+  officialWebsite: string | null;
+  state: string | null;
+  district: string | null;
+  city: string | null;
+  address: string | null;
+  institutionType: string | null;
+  affiliatedUniversity: string | null;
+  accreditation: string | null;
+  verificationStatus: VerificationStatus | null;
+  courses: PublicCatalogCourse[];
+  sources: PublicCatalogSource[];
 }
 
 export interface EnquiryResponseItem {
@@ -204,14 +212,34 @@ export async function fetchPublicCollegeDetail(collegeSlug: string): Promise<Pub
 export async function comparePublicColleges(
   collegeIds: string[],
 ): Promise<PublicCollegeComparisonItem[]> {
-  const params = new URLSearchParams();
-  for (const id of collegeIds) {
-    params.append('collegeIds', id);
+  if (collegeIds.length === 0) {
+    return [];
   }
-  const response = await httpClient.get<ApiResponse<PublicCollegeComparisonItem[]>>(
-    `/colleges/compare?${params.toString()}`,
+  return Promise.all(
+    collegeIds.map(async (slug) => {
+      const response = await httpClient.get<ApiResponse<PublicCatalogDetail>>(
+        `/public/colleges/${encodeURIComponent(slug)}`,
+      );
+      const d = unwrapApiResponse(response.data);
+      return {
+        collegeId: d.slug,
+        slug: d.slug,
+        name: d.name,
+        status: d.status,
+        officialWebsite: d.officialWebsite ?? null,
+        state: d.state ?? null,
+        district: d.district ?? null,
+        city: d.city ?? null,
+        address: d.address ?? null,
+        institutionType: d.institutionType ?? null,
+        affiliatedUniversity: d.affiliatedUniversity ?? null,
+        accreditation: d.accreditation ?? null,
+        verificationStatus: d.verificationStatus ?? null,
+        courses: Array.isArray(d.courses) ? d.courses : [],
+        sources: Array.isArray(d.sources) ? d.sources : [],
+      } satisfies PublicCollegeComparisonItem;
+    }),
   );
-  return unwrapApiResponse(response.data);
 }
 
 export async function fetchStudentDocuments(): Promise<StudentDocumentItem[]> {
