@@ -25,8 +25,9 @@ echo "4. Starting backend and frontend..."
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build backend frontend
 
 echo "5. Verifying backend health..."
-for i in $(seq 1 24); do
-  if curl -fsS http://127.0.0.1:80/api/v1/health | grep -q '"status":"UP"'; then
+for _ in $(seq 1 24); do
+  HEALTH_BODY="$(curl -fsS http://127.0.0.1:80/api/v1/health || true)"
+  if grep -q '"status":"UP"' <<< "$HEALTH_BODY"; then
     echo "Deployment healthy."
     exit 0
   fi

@@ -18,4 +18,7 @@
 
 ## 2. Verification Results
 - `docker compose --env-file .env.production.example -f docs/deployment/docker-compose.prod.yml config`: **PASS** (exit code `0`).
-- `bash -n` on `scripts/deployment/*.sh`: **NOT RUN** (WSL `/bin/bash` not installed on Windows host).
+- `bash -n` (`bash:5.2` container) on `backup.sh`, `restore.sh`, `deploy.sh`: **PASS** (`BASH_SYNTAX_OK`, exit code `0`).
+- `shellcheck` (`koalaman/shellcheck-alpine:stable`) on `backup.sh`, `restore.sh`, `deploy.sh`: **PASS** (`SHELLCHECK_OK`, exit code `0` after fixing `SC2034` and `SC2337` in `deploy.sh`).
+- Isolated `restore.sh` & `deploy.sh` fail-closed tests (`bash:5.2` container): **PASS** (exit code `0`).
+- Live VPS `backup.sh` & `deploy.sh` execution: **NOT RUN** (requires provisioned Linux VPS with live MySQL, Qdrant, and domain).
