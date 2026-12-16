@@ -105,9 +105,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/colleges/active",
                                 "/api/v1/colleges/compare",
-                                "/api/v1/colleges/*"
+                                "/api/v1/colleges/*",
+                                "/api/v1/public/colleges",
+                                "/api/v1/public/colleges/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST,
+                                "/api/v1/public/colleges/*/ask",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/verify-email",

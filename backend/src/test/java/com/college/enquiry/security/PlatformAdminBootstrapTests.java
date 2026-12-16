@@ -55,6 +55,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.datasource.url=jdbc:h2:mem:bootstrap_isolated_db;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
@@ -128,6 +131,7 @@ class PlatformAdminBootstrapTests {
                         + "VALUES (1, 'LOCAL', 'local-h2-dev-identity', 'h2-bootstrap-test-server')");
         claimRepository.deleteAllInBatch();
         auditLogRepository.deleteAllInBatch();
+        jdbcTemplate.update("DELETE FROM verification_tokens WHERE user_fk_id IN (SELECT id FROM users WHERE email_normalized LIKE '%bootstrap.test%')");
         userRepository.findAll().stream()
                 .filter(u -> u.getEmailNormalized().contains("bootstrap.test"))
                 .forEach(userRepository::delete);

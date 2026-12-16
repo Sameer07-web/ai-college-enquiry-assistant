@@ -70,10 +70,10 @@ class FlywaySchemaAndCompatibilityTests {
                 "SELECT version FROM flyway_schema_history WHERE version IS NOT NULL AND success = TRUE ORDER BY installed_rank",
                 String.class
         );
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16");
 
         Integer bootstrapCheckCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_name) = 'platform_admin_bootstrap_claim' AND LOWER(constraint_name) = 'chk_bootstrap_claim_key' AND constraint_type = 'CHECK'",
+                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE LOWER(table_schema) = LOWER(DATABASE()) AND LOWER(table_name) = 'platform_admin_bootstrap_claim' AND LOWER(constraint_name) = 'chk_bootstrap_claim_key' AND constraint_type = 'CHECK'",
                 Integer.class);
         assertThat(bootstrapCheckCount).isEqualTo(1);
 
@@ -83,16 +83,17 @@ class FlywaySchemaAndCompatibilityTests {
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "INSERT INTO platform_admin_bootstrap_claim (claim_key, admin_user_fk_id, execution_source) VALUES (?, ?, ?)",
                 "ANOTHER_CLAIM", claimOwner.getId(), "migration-test"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(org.springframework.dao.DataAccessException.class)
+                .hasMessageContaining("chk_bootstrap_claim_key");
 
         Integer ragEvalTablesCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE UPPER(TABLE_NAME) IN ('RAG_EVALUATION_DATASETS', 'RAG_EVALUATION_QUESTIONS', 'RAG_EVALUATION_RUNS', 'RAG_EVALUATION_RESULTS')",
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_SCHEMA) = LOWER(DATABASE()) AND UPPER(TABLE_NAME) IN ('RAG_EVALUATION_DATASETS', 'RAG_EVALUATION_QUESTIONS', 'RAG_EVALUATION_RUNS', 'RAG_EVALUATION_RESULTS')",
                 Integer.class
         );
         assertThat(ragEvalTablesCount).isEqualTo(4);
 
         Integer aiSettingsTableExists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME IN ('college_ai_settings', 'COLLEGE_AI_SETTINGS')",
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_SCHEMA) = LOWER(DATABASE()) AND TABLE_NAME IN ('college_ai_settings', 'COLLEGE_AI_SETTINGS')",
                 Integer.class
         );
         assertThat(aiSettingsTableExists).isGreaterThanOrEqualTo(1);

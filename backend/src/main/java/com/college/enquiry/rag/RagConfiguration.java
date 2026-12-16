@@ -17,14 +17,46 @@ import org.springframework.context.annotation.Configuration;
 public class RagConfiguration {
 
     @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "spring.ai.model.embedding", havingValue = "gemini")
+    public EmbeddingModel geminiEmbeddingModel(
+            com.college.enquiry.ai.AIConfigurationService aiConfig,
+            org.springframework.web.client.RestClient.Builder restClientBuilder,
+            org.springframework.core.env.Environment env) {
+        String model = env.getProperty("app.ai.gemini.embedding-model", "gemini-embedding-001");
+        int dims = env.getProperty("app.ai.gemini.embedding-dimensions", Integer.class, 384);
+        return new GeminiEmbeddingModel(aiConfig, restClientBuilder, model, dims);
+    }
+
+    @Bean
     @ConditionalOnMissingBean(EmbeddingModel.class)
     public EmbeddingModel localFallbackEmbeddingModel() {
         return new LocalHashEmbeddingModel();
     }
 
     @Bean
-    @ConditionalOnMissingBean(VectorStore.class)
+    @org.springframework.context.annotation.Primary
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "spring.ai.vectorstore.type", havingValue = "in-memory", matchIfMissing = true)
     public VectorStore localFallbackVectorStore(EmbeddingModel embeddingModel) {
+        return new InMemoryTenantVectorStore(embeddingModel);
+    }
+
+    @Bean(name = "publicCatalogVectorStore")
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnBean(io.qdrant.client.QdrantClient.class)
+    public VectorStore qdrantPublicCatalogVectorStore(
+            io.qdrant.client.QdrantClient qdrantClient,
+            EmbeddingModel embeddingModel
+    ) {
+        return org.springframework.ai.vectorstore.qdrant.QdrantVectorStore.builder(qdrantClient, embeddingModel)
+                .collectionName("public_college_catalog")
+                .initializeSchema(true)
+                .build();
+    }
+
+    @Bean(name = "publicCatalogVectorStore")
+    @ConditionalOnMissingBean(name = "publicCatalogVectorStore")
+    public VectorStore publicCatalogVectorStore(EmbeddingModel embeddingModel) {
         return new InMemoryTenantVectorStore(embeddingModel);
     }
 
@@ -32,11 +64,5 @@ public class RagConfiguration {
     @ConditionalOnMissingBean(ChatModel.class)
     public ChatModel localFallbackChatModel() {
         return new GroundedFallbackChatModel();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(ChatClient.Builder.class)
-    public ChatClient.Builder chatClientBuilder(ChatModel chatModel) {
-        return ChatClient.builder(chatModel);
     }
 }

@@ -22,7 +22,8 @@ import java.time.Instant;
 @Table(
         name = "saved_colleges",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uk_saved_colleges_user_college", columnNames = {"user_fk_id", "college_fk_id"})
+                @UniqueConstraint(name = "uk_saved_colleges_user_college", columnNames = {"user_fk_id", "college_fk_id"}),
+                @UniqueConstraint(name = "uk_saved_colleges_user_public_college", columnNames = {"user_fk_id", "public_college_fk_id"})
         }
 )
 public class SavedCollege {
@@ -35,9 +36,13 @@ public class SavedCollege {
     @JoinColumn(name = "user_fk_id", nullable = false, foreignKey = @ForeignKey(name = "fk_saved_colleges_user"))
     private User user;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "college_fk_id", nullable = false, foreignKey = @ForeignKey(name = "fk_saved_colleges_college"))
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "college_fk_id", foreignKey = @ForeignKey(name = "fk_saved_colleges_college"))
     private College college;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "public_college_fk_id", foreignKey = @ForeignKey(name = "fk_saved_colleges_public_college"))
+    private PublicCollege publicCollege;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

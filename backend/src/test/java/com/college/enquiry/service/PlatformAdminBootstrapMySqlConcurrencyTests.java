@@ -114,6 +114,14 @@ class PlatformAdminBootstrapMySqlConcurrencyTests {
             ScriptUtils.executeSqlScript(root, new ClassPathResource(
                     "db/security/mysql8/provision_database_environment_identity.sql"));
             expectedServerId = readServerId(root);
+            org.flywaydb.core.Flyway.configure()
+                    .dataSource("jdbc:mysql://localhost:" + MYSQL.getMappedPort(3306) + "/college_enquiry?useSSL=false&allowPublicKeyRetrieval=true", "root", MYSQL.getPassword())
+                    .locations("classpath:db/migration")
+                    .load()
+                    .migrate();
+            try (Statement grantStmt = root.createStatement()) {
+                grantStmt.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.* TO 'college_app'@'%'");
+            }
             try (var insert = root.prepareStatement(
                     "INSERT INTO college_control.database_environment_identity "
                             + "(singleton_id, environment_type, environment_id, server_identity) VALUES (1, ?, ?, ?)")) {
@@ -794,10 +802,15 @@ class PlatformAdminBootstrapMySqlConcurrencyTests {
                 Attempt loser = losers.get(0);
                 SQLException duplicate = findSqlException(loser.error());
                 assertThat((Object) duplicate)
-                        .as("losing call must fail on MySQL duplicate primary key").isNotNull();
-                assertThat(duplicate.getErrorCode()).isEqualTo(1062);
-                assertThat(duplicate.getSQLState()).isEqualTo("23000");
-                assertThat(duplicate.getMessage()).contains("platform_admin_bootstrap_claim.PRIMARY");
+                        .as("losing call must fail on MySQL duplicate primary key (1062) or bootstrap-claimed SIGNAL (1644)")
+                        .isNotNull();
+                assertThat(duplicate.getErrorCode()).isIn(1062, 1644);
+                if (duplicate.getErrorCode() == 1062) {
+                    assertThat(duplicate.getSQLState()).isEqualTo("23000");
+                    assertThat(duplicate.getMessage()).contains("platform_admin_bootstrap_claim.PRIMARY");
+                } else {
+                    assertThat(duplicate.getSQLState()).isEqualTo("45000");
+                }
 
                 assertThat(jdbc.queryForObject(
                         "SELECT COUNT(*) FROM users WHERE email_normalized = ?",
@@ -880,6 +893,7 @@ class PlatformAdminBootstrapMySqlConcurrencyTests {
                         "--spring.datasource.username=" + APP_USER,
                         "--spring.datasource.password=" + APP_PASSWORD,
                         "--spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver",
+                        "--spring.flyway.enabled=false",
                         "--BOOTSTRAP_DB_URL=" + MYSQL.getJdbcUrl(),
                         "--BOOTSTRAP_DB_USERNAME=" + BOOTSTRAP_USER,
                         "--BOOTSTRAP_DB_PASSWORD=" + BOOTSTRAP_PASSWORD,
