@@ -574,25 +574,18 @@ export function FloatingAIAssistant() {
       )}
 
       {/* Floating Bottom-Right Robot Launcher + Greeting Tooltip */}
-      <div
-        className={`fixed right-4 bottom-4 z-40 flex items-end gap-2.5 sm:right-6 sm:bottom-6 ${
-          pathname === '/' ? 'hidden sm:flex' : ''
-        }`}
-      >
-        {!isOpen && !promptDismissed && !isCompactCollegeRoute && pathname !== '/' && (
-          <div className="hidden items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground shadow-card sm:flex">
+      <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2">
+        {!isOpen && !promptDismissed && !isCompactCollegeRoute && (
+          <div className="relative mr-3 flex min-h-[70px] w-[224px] items-center rounded-2xl border border-border bg-white px-4 py-3 pr-7 text-xs text-muted-foreground shadow-md">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(true);
                 setIsMinimized(false);
               }}
-              className="cursor-pointer text-left transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="cursor-pointer text-left leading-relaxed transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <span className="block font-semibold text-foreground">Ask AI Assistant</span>
-              <span className="block text-[11px] text-muted-foreground">
-                Have questions? We&apos;re here to help!
-              </span>
+              Have doubts? We&apos;re here to help!
             </button>
             <button
               type="button"
@@ -600,7 +593,7 @@ export function FloatingAIAssistant() {
                 setPromptDismissed(true);
               }}
               aria-label="Dismiss assistant prompt"
-              className="cursor-pointer rounded-md p-0.5 text-muted-foreground hover:text-foreground"
+              className="absolute top-2 right-2 cursor-pointer rounded-md p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -633,9 +626,33 @@ export function FloatingAIAssistant() {
             }
             aria-expanded={isOpen && !isMinimized}
             title="Ask AI Assistant"
-            className="relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border border-primary/20 bg-primary text-primary-foreground shadow-lg transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border border-[var(--color-violet)]/45 bg-[#0f111a] text-white shadow-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <MessageSquareText className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+            <svg
+              viewBox="0 0 64 64"
+              className="h-10 w-10"
+              aria-hidden="true"
+            >
+              {/* Head + Antenna */}
+              <g className="origin-[32px_26px] motion-safe:animate-[robot-head_3.6s_ease-in-out_infinite]">
+                <line x1="32" y1="8" x2="32" y2="14" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="32" cy="6.5" r="2.5" fill="#39c6e8" />
+                <rect x="18" y="14" width="28" height="20" rx="9" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.5" />
+                <rect x="22" y="18.5" width="20" height="11" rx="5.5" fill="#171a3a" />
+                <circle cx="27.5" cy="24" r="2.3" fill="#39c6e8" />
+                <circle cx="36.5" cy="24" r="2.3" fill="#39c6e8" />
+              </g>
+              {/* Body */}
+              <rect x="21" y="35.5" width="22" height="16" rx="6" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="1.5" />
+              <circle cx="32" cy="43.5" r="2.5" fill="#7047eb" />
+              {/* Left Arm (resting) */}
+              <rect x="14.5" y="37" width="5" height="11" rx="2.5" fill="#cbd5e1" />
+              {/* Right Arm (raised & waving) */}
+              <g className="origin-[44px_38px] motion-safe:animate-[robot-wave_1.6s_ease-in-out_infinite]">
+                <rect x="44" y="25" width="5.5" height="14" rx="2.75" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1" />
+                <circle cx="46.75" cy="24.5" r="3" fill="#39c6e8" />
+              </g>
+            </svg>
             {(turns.length > 0 || (isOpen && isMinimized)) && (
               <span
                 aria-hidden="true"

@@ -40,7 +40,7 @@ export function AppHeader({ isMobileNavOpen, onOpenMobileNav, menuButtonRef }: A
   const roleLabel = resolveUserRoleLabel(user);
 
   return (
-    <header className="sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface/95 px-3.5 backdrop-blur-sm sm:h-16 sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-violet)]/12 bg-white/80 px-3.5 shadow-2xs backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <Button
           ref={menuButtonRef}

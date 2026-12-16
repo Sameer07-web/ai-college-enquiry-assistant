@@ -49,6 +49,18 @@
   --radius-control: 0.625rem;
   --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgba(25, 24, 29, 0.04), 0 8px 24px -14px rgba(25, 24, 29, 0.12);
+
+  /* Phase 2: Premium 3D EdTech Palette */
+  --color-violet: #7047eb;
+  --color-royal-purple: #5632c9;
+  --color-indigo: #465bee;
+  --color-cyan: #39c6e8;
+  --color-coral: #ff8a70;
+  --color-warm-yellow: #ffc857;
+  --color-pale-lavender: #f3eeff;
+  --color-midnight-navy: #171a3a;
+  --shadow-3d-card: 0 12px 32px -10px rgba(23, 26, 58, 0.14), 0 4px 12px -4px rgba(112, 71, 235, 0.1);
+  --shadow-3d-float: 0 24px 48px -12px rgba(23, 26, 58, 0.22), 0 8px 20px -6px rgba(112, 71, 235, 0.18);
 }
 
 @theme inline {
@@ -94,6 +106,68 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: var(--shadow-3d-card);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(112, 71, 235, 0.14);
+    box-shadow: var(--shadow-3d-card);
+  }
+
+  .gradient-text-brand {
+    background: linear-gradient(135deg, var(--color-violet) 0%, var(--color-indigo) 55%, var(--color-cyan) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-hero-mesh {
+    background-color: var(--color-pale-lavender);
+    background-image:
+      radial-gradient(at 15% 20%, rgba(112, 71, 235, 0.16) 0px, transparent 50%),
+      radial-gradient(at 85% 15%, rgba(57, 198, 232, 0.16) 0px, transparent 50%),
+      radial-gradient(at 75% 85%, rgba(255, 138, 112, 0.14) 0px, transparent 50%);
+  }
+}
+
+@keyframes robot-wave {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes robot-head {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes robot-float {
+  0%, 100% {
+    transform: translateY(0px);
+    box-shadow: 0 12px 28px -6px rgba(17, 19, 34, 0.5), 0 0 18px rgba(112, 71, 235, 0.35);
+  }
+  50% {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 34px -6px rgba(17, 19, 34, 0.55), 0 0 26px rgba(57, 198, 232, 0.45);
   }
 }
 

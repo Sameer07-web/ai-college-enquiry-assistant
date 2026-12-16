@@ -21,6 +21,7 @@ import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/features/auth/useAuth';
 import { getCollegeInitials } from '@/features/colleges/collegeDisplay';
+import { listPublicCatalog } from '@/features/colleges/publicCatalogApi';
 import {
   fetchActiveColleges,
   fetchSavedColleges,
@@ -63,7 +64,24 @@ export function ExploreCollegesPage() {
 
   const collegesQuery = useQuery({
     queryKey: ['colleges', 'active'],
-    queryFn: fetchActiveColleges,
+    queryFn: async () => {
+      const [tenantColleges, publicCatalog] = await Promise.all([
+        fetchActiveColleges(),
+        listPublicCatalog().catch(() => []),
+      ]);
+      const seen = new Set(tenantColleges.map((c) => c.collegeId));
+      const merged: PublicCollegeSummary[] = [...tenantColleges];
+      for (const pub of publicCatalog) {
+        if (!seen.has(pub.slug)) {
+          seen.add(pub.slug);
+          merged.push({
+            collegeId: pub.slug,
+            name: pub.name,
+          } as PublicCollegeSummary);
+        }
+      }
+      return merged;
+    },
   });
 
   const savedQuery = useQuery({

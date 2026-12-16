@@ -146,16 +146,16 @@ export function StudentDocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--color-violet)]/15 bg-hero-mesh p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-xs text-muted-foreground">Student Workspace</p>
+            <p className="font-mono text-xs font-semibold text-[var(--color-royal-purple)]">Student Workspace</p>
             <Badge variant="primary" size="sm">
               <Lock className="h-3 w-3" aria-hidden="true" />
               <span>Private Account Only</span>
             </Badge>
           </div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-midnight-navy)] sm:text-3xl">
             Personal Document Vault
           </h1>
           <p className="text-sm text-muted-foreground">

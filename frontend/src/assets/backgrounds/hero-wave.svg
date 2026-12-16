@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="haikei-wave-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#7047eb" stop-opacity="0.16" />
+      <stop offset="50%" stop-color="#465bee" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#39c6e8" stop-opacity="0.14" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#haikei-wave-grad)" d="M0,192L60,181.3C120,171,240,149,360,154.7C480,160,600,192,720,197.3C840,203,960,181,1080,165.3C1200,149,1320,139,1380,133.3L1440,128L1440,320L1380,320C1320,320,1200,320,1080,320C960,320,840,320,720,320C600,320,480,320,360,320C240,320,120,320,60,320L0,320Z" />
+</svg>

@@ -221,17 +221,17 @@ export function KnowledgeChatPage({ adminScoped = false }: { adminScoped?: boole
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--color-violet)]/15 bg-hero-mesh p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-xs text-muted-foreground">Knowledge Assistant</p>
+            <p className="font-mono text-xs font-semibold text-[var(--color-royal-purple)]">Knowledge Assistant</p>
             {currentCollegeName && (
-              <span className="rounded-md border border-primary/20 bg-primary-tint px-2 py-0.5 font-mono text-xs text-primary-strong">
+              <span className="rounded-md border border-[var(--color-violet)]/20 bg-white/80 px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-royal-purple)]">
                 {currentCollegeName}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-midnight-navy)] sm:text-3xl">
             AI Assistant
           </h1>
           <p className="text-sm text-muted-foreground">

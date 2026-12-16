@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, GraduationCap, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -110,6 +110,7 @@ export function LoginPage() {
   const location = useLocation();
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
 
   const from = getSafeRedirectDestination(location.state);
 
@@ -141,6 +142,9 @@ export function LoginPage() {
       await navigate(hasCollegeRole ? '/admin/dashboard' : '/student/dashboard', { replace: true });
     } catch (error) {
       if (error instanceof ApiClientError) {
+        if (/mfa|totp|authenticator|verification code/i.test(error.message)) {
+          setMfaRequired(true);
+        }
         setServerError(error.message);
       } else {
         setServerError('Unable to sign in right now. Please try again.');
@@ -156,9 +160,11 @@ export function LoginPage() {
             <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <GraduationCap className="h-6 w-6" aria-hidden="true" />
             </span>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Welcome back</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-midnight-navy)]">
+              Welcome Back!
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Sign in to access your student portal or college workspace.
+              Sign in to continue your college journey.
             </p>
           </div>
 
@@ -239,29 +245,42 @@ export function LoginPage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="login-totp" className="block text-xs font-semibold text-foreground">
-                Authenticator MFA Code (If Enabled)
-              </label>
-              <Input
-                id="login-totp"
-                type="text"
-                inputMode="text"
-                placeholder="6-digit OTP or recovery code"
-                autoComplete="one-time-code"
-                {...register('totpCode')}
-              />
-            </div>
+            {mfaRequired && (
+              <div className="space-y-2 rounded-2xl border border-[var(--color-violet)]/25 bg-[var(--color-pale-lavender)]/60 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="login-totp" className="block text-xs font-semibold text-[var(--color-midnight-navy)]">
+                    Two-Factor Verification Code
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaRequired(false);
+                      setServerError(null);
+                    }}
+                    className="text-xs font-medium text-[var(--color-violet)] hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Enter the 6-digit code from your authenticator app or a recovery code to finish signing in.
+                </p>
+                <Input
+                  id="login-totp"
+                  type="text"
+                  inputMode="text"
+                  placeholder="6-digit OTP or recovery code"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  {...register('totpCode')}
+                />
+              </div>
+            )}
 
             <Button type="submit" size="lg" className="w-full" isLoading={isSubmitting}>
               Sign In
             </Button>
           </form>
-
-          <div className="mt-5 flex items-center justify-center gap-1.5 rounded-xl border border-primary-tint-border bg-primary-tint/45 px-3 py-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-            <span>Protected by HttpOnly sessions &amp; CSRF verification</span>
-          </div>
 
           <p className="mt-5 text-center text-sm text-muted-foreground">
             New prospective student?{' '}

@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { PublicCatalogPanel } from '@/features/platform/components/PublicCatalogPanel';
 import { Select } from '@/components/ui/Select';
 import { ApiClientError } from '@/services/api/apiErrors';
 import {
@@ -952,6 +953,8 @@ export function PlatformAdminPage() {
           )}
         </Card>
       ) : null}
+
+      <PublicCatalogPanel />
     </div>
   );
 }

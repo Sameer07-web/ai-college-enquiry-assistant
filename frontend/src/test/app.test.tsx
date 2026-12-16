@@ -43,7 +43,7 @@ describe('Application and Routing', () => {
     render(<App queryClient={queryClient} router={router} />);
 
     expect(
-      screen.getByRole('heading', { name: /AI College Enquiry Assistant/i }),
+      screen.getByRole('heading', { name: /Your Future Starts With the Right College/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Check Backend Health/i })).toBeInTheDocument();
   });
@@ -55,7 +55,7 @@ describe('Application and Routing', () => {
     expect(screen.queryByText(/Milestone F3/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Planned Capability/i)).not.toBeInTheDocument();
 
-    const isolationHeading = screen.getByRole('heading', { name: /Multi-College Isolation/i });
+    const isolationHeading = screen.getByRole('heading', { name: /Three clear steps to your admission decision/i });
     const isolationCard = isolationHeading.closest('section');
     expect(isolationCard).not.toBeNull();
     if (isolationCard) {

@@ -54,8 +54,8 @@ describe('FloatingAIAssistant Robot Launcher & Chat Panel', () => {
 
     const launcher = screen.getByRole('button', { name: 'Ask AI Assistant' });
     expect(launcher).toBeInTheDocument();
-    expect(launcher.closest('.fixed')).toHaveClass('hidden', 'sm:flex');
-    expect(screen.queryByText(/Have questions\? We're here to help!/i)).not.toBeInTheDocument();
+    expect(launcher.closest('.fixed')).toHaveClass('fixed', 'right-4', 'bottom-4');
+    expect(screen.getByText(/Have doubts\? We're here to help!/i)).toBeInTheDocument();
 
     await user.click(launcher);
 

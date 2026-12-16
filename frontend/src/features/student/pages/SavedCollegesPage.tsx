@@ -142,10 +142,10 @@ export function SavedCollegesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--color-violet)]/15 bg-hero-mesh p-6 shadow-sm sm:flex-row sm:items-end sm:p-8">
         <div className="space-y-1.5">
-          <p className="font-mono text-xs text-muted-foreground">Student Workspace</p>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
+          <p className="font-mono text-xs font-semibold text-[var(--color-royal-purple)]">Student Workspace</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--color-midnight-navy)] sm:text-3xl">
             Saved Colleges
           </h1>
           <p className="text-sm text-muted-foreground">

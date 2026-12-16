@@ -28,6 +28,7 @@ import {
   type KnowledgeExplorerTab,
 } from '@/features/colleges/collegeDisplay';
 import { ApiClientError, normalizeApiError } from '@/services/api/apiErrors';
+import { getPublicCatalogDetail } from '@/features/colleges/publicCatalogApi';
 import {
   fetchPublicCollegeDetail,
   fetchSavedColleges,
@@ -184,7 +185,64 @@ export function CollegeDetailPage() {
 
   const detailQuery = useQuery({
     queryKey: ['colleges', 'detail', collegeSlug],
-    queryFn: () => fetchPublicCollegeDetail(collegeSlug),
+    queryFn: async () => {
+      try {
+        return await fetchPublicCollegeDetail(collegeSlug);
+      } catch {
+        const pub = await getPublicCatalogDetail(collegeSlug);
+        const lastVerifiedAt = pub.sources[0]?.lastVerifiedAt ?? pub.sources[0]?.dateCollected ?? null;
+        const courses = pub.courses.map((c, idx) => ({
+          id: `${pub.slug}-course-${String(idx)}`,
+          filename: `${c.degree} — ${c.courseName} (${c.verificationStatus})`,
+          category: 'courses' as const,
+          pageCount: 1,
+          chunkCount: 1,
+          updatedAt: lastVerifiedAt,
+          excerpt: [c.duration, c.eligibility].filter(Boolean).join(' • ') || 'Official course record',
+        }));
+        const fees = pub.courses.flatMap((c, cIdx) =>
+          c.fees.map((f, fIdx) => ({
+            id: `${pub.slug}-fee-${String(cIdx)}-${String(fIdx)}`,
+            filename: `${c.degree} — ${c.courseName} (${f.feeCategory}, ${f.academicYear})`,
+            category: 'fees' as const,
+            pageCount: 1,
+            chunkCount: 1,
+            updatedAt: lastVerifiedAt,
+            excerpt: f.tuitionFee !== null
+              ? `Tuition: ₹${f.tuitionFee.toLocaleString('en-IN')}/year (${f.academicYear}) • Status: ${f.verificationStatus} • Source: ${f.sourceUrl}`
+              : `Fee information unavailable (${f.academicYear}) • Status: ${f.verificationStatus} • Source: ${f.sourceUrl}`,
+          })),
+        );
+        const policies = pub.sources.map((s, idx) => ({
+          id: `${pub.slug}-source-${String(idx)}`,
+          filename: `${s.sourceType} (${s.verificationStatus})`,
+          category: 'policies' as const,
+          pageCount: 1,
+          chunkCount: 1,
+          updatedAt: s.lastVerifiedAt ?? s.dateCollected,
+          excerpt: `Collected ${s.dateCollected} • Official source: ${s.sourceUrl}`,
+        }));
+        return {
+          collegeId: pub.slug,
+          name: pub.name,
+          status: pub.status,
+          totalDocuments: courses.length + fees.length + policies.length,
+          lastUpdatedAt: lastVerifiedAt,
+          sections: [],
+          categoryCounts: [
+            { category: 'courses', count: courses.length },
+            { category: 'fees', count: fees.length },
+            { category: 'policies', count: policies.length },
+          ],
+          coursesDocuments: courses,
+          feesDocuments: fees,
+          otherDocuments: policies,
+          courses,
+          fees,
+          policies,
+        } as unknown as Awaited<ReturnType<typeof fetchPublicCollegeDetail>>;
+      }
+    },
     enabled: Boolean(collegeSlug),
   });
 

@@ -32,8 +32,8 @@ function renderNavList(items: readonly NavItem[], onNavigate?: () => void) {
             'group flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             isActive
-              ? 'border border-primary/15 bg-primary-tint font-semibold text-primary-strong'
-              : 'border border-transparent text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
+              ? 'border border-[var(--color-violet)]/25 bg-gradient-to-r from-[var(--color-violet)]/12 to-[var(--color-indigo)]/10 font-semibold text-[var(--color-royal-purple)] shadow-2xs'
+              : 'border border-transparent text-muted-foreground hover:bg-[var(--color-pale-lavender)]/60 hover:text-[var(--color-midnight-navy)]',
           )
         }
       >

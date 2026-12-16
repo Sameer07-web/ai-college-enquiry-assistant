@@ -45,7 +45,7 @@ describe('Priority 2: Student Portal Polish & Landing Page Continuity', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Verified college answers, cited to the source page/i,
+        name: /Your Future Starts With the Right College/i,
       }),
     ).toBeInTheDocument();
     const main = screen.getByRole('main');
@@ -53,7 +53,7 @@ describe('Priority 2: Student Portal Polish & Landing Page Continuity', () => {
       'href',
       '/chat',
     );
-    expect(within(main).getByRole('link', { name: /Explore Colleges/i })).toHaveAttribute(
+    expect(within(main).getAllByRole('link', { name: /Explore Colleges/i })[0]).toHaveAttribute(
       'href',
       '/colleges',
     );
