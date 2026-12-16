@@ -76,5 +76,16 @@ GRANT INSERT, UPDATE, DELETE ON college_enquiry.rag_evaluation_questions TO 'col
 GRANT INSERT, UPDATE ON college_enquiry.rag_evaluation_runs TO 'college_app'@'%';
 GRANT INSERT ON college_enquiry.rag_evaluation_results TO 'college_app'@'%';
 
+-- V13 tenant enrichment & V14/V15 public catalog tables
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.college_profiles TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.college_courses TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.college_fees TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.public_colleges TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.public_college_profiles TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.public_college_courses TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.public_college_fees TO 'college_app'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON college_enquiry.public_college_sources TO 'college_app'@'%';
+GRANT SELECT, INSERT ON college_enquiry.public_college_audit_logs TO 'college_app'@'%';
+
 -- No runtime INSERT/UPDATE/DELETE on the singleton claim or trusted control identity.
 -- Role and protected bootstrap-audit triggers are installed by the DBA bootstrap script.
