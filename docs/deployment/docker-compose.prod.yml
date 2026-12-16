@@ -50,11 +50,12 @@ services:
       QDRANT_GRPC_PORT: 6334
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       QDRANT_USE_TLS: ${QDRANT_USE_TLS:-false}
-      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-college_kb_chunks}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-college_kb_chunks_gemini}
       QDRANT_INIT_SCHEMA: ${QDRANT_INIT_SCHEMA:-true}
       AI_PROVIDER: ${AI_PROVIDER:-openai}
       AI_MODEL_CHAT: ${AI_MODEL_CHAT:-openai}
-      AI_MODEL_EMBEDDING: ${AI_MODEL_EMBEDDING:-openai}
+      AI_MODEL_EMBEDDING: ${AI_MODEL_EMBEDDING:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY is required}
       AI_API_KEY: ${AI_API_KEY:?AI_API_KEY is required}
       AI_CHAT_MODEL: ${AI_CHAT_MODEL:-gpt-4o-mini}
       AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}

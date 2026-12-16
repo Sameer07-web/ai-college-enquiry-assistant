@@ -32,6 +32,8 @@ build/
 coverage/
 .npm/
 *.log
+frontend/test-results/
+playwright-report/
 
 # OS files
 .DS_Store
@@ -50,3 +52,5 @@ storage/
 .temp/
 tmp/
 temp/
+
+.local-test-credentials.txt
