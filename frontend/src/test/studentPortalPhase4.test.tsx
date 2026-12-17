@@ -387,7 +387,9 @@ describe('Phase 4 Student Portal Regression Suite', () => {
       expect(screen.getByText(/College removed from your saved shortlist/i)).toBeInTheDocument();
     });
     expect(removeRvBtn).toBeEnabled();
-    expect(screen.queryByRole('link', { name: /Compare Shortlisted/i })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: /Compare Shortlisted/i })).not.toBeInTheDocument();
+    });
   });
 
   it('supports Stage C Enquiries filtering/URL sync, Knowledge Chat reset/votes, Chat History delete confirmation & EnquiryForm prefill', async () => {

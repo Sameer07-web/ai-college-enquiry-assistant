@@ -55,3 +55,6 @@ tmp/
 temp/
 
 .local-test-credentials.txt
+.hybrid-demo.pid.json
+.hybrid-demo-backend.log
+.hybrid-demo-backend.err.log

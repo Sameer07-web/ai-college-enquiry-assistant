@@ -4,7 +4,7 @@ server:
   servlet:
     session:
       cookie:
-        secure: false
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
   ai:

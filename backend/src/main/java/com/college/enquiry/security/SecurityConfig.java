@@ -70,9 +70,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.secure:true}") boolean sessionCookieSecure,
+            @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.same-site:lax}") String sessionCookieSameSite) throws Exception {
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setCookiePath("/");
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .sameSite(sessionCookieSameSite)
+                .secure(sessionCookieSecure));
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -163,7 +169,11 @@ public class SecurityConfig {
         @Override
         public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
             String headerValue = request.getHeader(csrfToken.getHeaderName());
-            return (StringUtils.hasText(headerValue) ? this.plain : this.xor).resolveCsrfTokenValue(request, csrfToken);
+            if (StringUtils.hasText(headerValue)) {
+                String xorDecoded = this.xor.resolveCsrfTokenValue(request, csrfToken);
+                return xorDecoded != null ? xorDecoded : this.plain.resolveCsrfTokenValue(request, csrfToken);
+            }
+            return this.xor.resolveCsrfTokenValue(request, csrfToken);
         }
     }
 

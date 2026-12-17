@@ -15,7 +15,7 @@ export default tseslint.config(
       globals: globals.browser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['e2e/*.ts', 'playwright.config.ts'],
+          allowDefaultProject: ['e2e/*.ts', 'playwright.config.ts', 'functions/api/*.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -58,9 +58,11 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    public ResponseEntity<ApiResponse<Void>> csrf(CsrfToken csrfToken) {
-        csrfToken.getToken();
-        return ResponseEntity.ok(ApiResponse.success("CSRF token initialized", null));
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> csrf(CsrfToken csrfToken) {
+        String token = csrfToken.getToken();
+        return ResponseEntity.ok(ApiResponse.success(
+                "CSRF token initialized",
+                java.util.Map.of("token", token)));
     }
 
     @PostMapping("/register")
